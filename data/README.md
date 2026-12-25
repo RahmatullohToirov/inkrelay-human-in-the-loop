@@ -18,3 +18,11 @@ The original [predictions](../results/predictions.jsonl) and [transfer predictio
 The explorer contains derived coordinates scaled to tenths of a millimetre, with repeated adjacent points removed. Character identities are retained for scoring, letter positions shuffled within each session and model outputs added. The visual replay shows stroke order. No pen timing was recorded. The archive, derived strokes and depictions of them retain CC BY 4.0 attribution. The code license is separate.
 
 The target is what the writer was asked to write. A glyph can have several plausible readings, particularly when upper and lower case look alike. These samples were collected in a constrained tablet task at two sites. They do not establish performance on scanned documents or continuous handwriting.
+
+## Pen Digits
+
+E. Alpaydin and F. Alimoglu (1996), [Pen-Based Recognition of Handwritten Digits](https://doi.org/10.24432/C5MG6K), UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+`pendigits.zip` contains the two original UNIPEN text files, decompressed and repacked for cross-platform Python replay. No records were removed. The optional conversion checks all 10,992 raw labels in row order against the normalized tables in the [original archive](https://archive.ics.uci.edu/static/public/81/pen+based+recognition+of+handwritten+digits.zip). Run `python -m study.repack downloaded.zip new.zip` with gzip available. The [conversion script](../study/repack.py) records SHA-256 digests for the upstream zip and both decompressed streams. Normal replay uses the included zip and requires neither network access nor gzip.
+
+The official training and test files contain 7,494 and 3,498 samples respectively. Writer-independent evaluation is the intended use of the test file. Group and sample IDs are inferred from the comments. Group numbers restart within each split. Test groups are prefixed D to distinguish them from the UJI writers. See the [digit protocol](../DIGITS.md) for limits. The explorer renders adapted pen coordinates with a flipped vertical axis. It preserves stroke boundaries and shows no timing. The original and adapted data retain CC BY 4.0 attribution.
