@@ -1,0 +1,127 @@
+"""Check file://, static hosting and the browser to Python round trip."""
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def check(browser, url, width, capture):
+    tab = browser.new_page(viewport=dict(width=width, height=935))
+    errors = []
+    tab.on("pageerror", lambda exc: errors.append(str(exc)))
+    tab.on(
+        "response",
+        lambda r: errors.append(str(r.status) + " " + r.url)
+        if r.status >= 400
+        else None,
+    )
+    tab.set_default_timeout(8000)
+    tab.goto(url, timeout=40000)
+    tab.evaluate("document.fonts.ready")
+    at = tab.locator
+
+    def fits():
+        assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    fits()
+    assert at("#strip button").count() == 8
+    assert at("#stamp").inner_text() == "j"
+    if capture and width == 1280:
+        tab.screenshot(path=str(capture), full_page=True)
+    tab.keyboard.press("Enter")
+    assert "1 OF 8" in at("#number").inner_text().upper()
+    at("#strip button").first.click()
+    at("#play").click()
+    at("#letter").fill("f")
+    at("#change button").click()
+    at("#skip").click()
+    at("#strip button").nth(1).click()
+    at("#letter").fill("K")
+    at("#letter").press("Enter")
+    tab.reload()
+    assert "2 OF 8" in at("#number").inner_text().upper()
+    for letter in "dhMgaG":
+        if at("#stamp").inner_text() == letter:
+            at("#yes").click()
+        else:
+            at("#letter").fill(letter)
+            at("#change button").click()
+    at("#finish").click()
+    assert at("#outcome tbody tr").count() == 4
+    assert "32 → 36" in at("#outcome h2").inner_text()
+    fits()
+    with tab.expect_download() as downloaded:
+        at("#export").click()
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "review.json"
+        downloaded.value.save_as(path)
+        out = subprocess.check_output(
+            [
+                sys.executable,
+                "-S",
+                "-m",
+                "study.desk",
+                "replay",
+                str(path.with_suffix(".db")),
+                str(path),
+            ],
+            cwd=ROOT,
+        )
+        result = json.loads(out)
+        assert result["matched"] == 8 and result["after"] == 36
+    at("#revise").click()
+    at("#skip").click()
+    at("#finish").click()
+    assert "32 → 35" in at("#outcome h2").inner_text()
+    at("#reset").click()
+    at("#policy").select_option("novelty")
+    tab.wait_for_function(
+        "document.querySelector('#policyNote').textContent.startsWith('Novelty')"
+    )
+    at("#writer").select_option("W12")
+    tab.wait_for_function(
+        "document.querySelector('#specimen').textContent.includes('W12')"
+    )
+    assert tab.url.endswith("#desk/W12/novelty")
+    at("nav a").nth(1).click()
+    at("#plot svg").wait_for()
+    fits()
+    assert at("#writers a").count() == 20
+    assert at("#totals td").nth(1).inner_text() == "+33"
+    at("#assumption").select_option("edits_only")
+    assert at("#totals td").nth(1).inner_text() == "+24"
+    at("#budget").press("Home")
+    assert at("#totals td").nth(1).inner_text() == "0"
+    at("#budget").press("End")
+    assert at("#amount").inner_text() == "52"
+    at("#assumption").select_option("accept_all")
+    at("#resetChart").click()
+    assert at("#amount").inner_text() == "8"
+    at("#writers a").nth(2).click()
+    at("#strip").wait_for()
+    assert at("#writer").input_value() == "W14"
+    assert at("#policy").input_value() == "learned"
+    at("nav a").last.click()
+    at("#method").wait_for()
+    fits()
+    assert not errors, errors
+    tab.close()
+    print("Passed", width)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", default=(ROOT / "docs/index.html").as_uri())
+    parser.add_argument("--capture", type=Path)
+    args = parser.parse_args()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for width in [1280, 820, 390, 320]:
+            check(browser, args.url, width, args.capture)
+        browser.close()

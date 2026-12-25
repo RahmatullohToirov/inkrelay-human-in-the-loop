@@ -1,0 +1,1 @@
+Newsreader (normal and italic) and Plus Jakarta Sans (normal), Latin variable WOFF2 files from [Fontsource](https://fontsource.org/), package versions 5.3.1. Both are distributed under the SIL Open Font License 1.1. See the accompanying license files.

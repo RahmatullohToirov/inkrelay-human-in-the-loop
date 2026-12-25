@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "Please cite Inkrelay and the UJI Pen Characters dataset separately."
+title: "Inkrelay: Human review and feedback transfer across handwriting sessions"
+type: software
+version: 0.1.0
+date-released: '2026-12-25'
+authors:
+  - family-names: Toirov
+    given-names: Rahmatulloh
+license: MIT
+repository-code: "https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop"
+url: "https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/"
+keywords:
+  - human-in-the-loop
+  - handwriting recognition
+  - active learning
+  - classification
+references:
+  - type: data
+    title: UJI Pen Characters (Version 2)
+    year: 2008
+    doi: 10.24432/C5FG8S
+    authors:
+      - family-names: Prat
+        given-names: F.
+      - family-names: Castro
+        given-names: M.
+      - family-names: Llorens
+        given-names: D.
+      - family-names: Marzal
+        given-names: A.
+      - family-names: Vilar
+        given-names: J.

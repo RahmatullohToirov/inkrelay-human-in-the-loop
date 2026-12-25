@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Read eight handwritten letters and see how your decisions change a second page. A human-in-the-loop classification experiment with the UJI Pen Characters dataset."
+    />
+    <title>Inkrelay · Handwriting review desk</title>
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="pages.js"></script>
+    <script defer src="curves.js"></script>
+    <script defer src="desk.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar wrap">
+        <a class="brand" href="#desk"
+          ><img src="mark.svg" width="44" height="44" alt="" />Inkrelay</a
+        >
+        <nav aria-label="Sections">
+          <a href="#desk">Review desk</a><a href="#study">Study results</a
+          ><a href="#method">Method</a>
+        </nav>
+        <a class="repo" href="https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop"
+          >GitHub <span aria-hidden="true">↗</span></a
+        >
+      </div>
+    </header>
+    <main class="wrap">
+      <noscript
+        >This desk needs JavaScript. The repository also offers a Python terminal
+        review.</noscript
+      >
+      <section id="desk">
+        <div class="intro">
+          <div>
+            <h1>Read the <em>handwriting.</em></h1>
+            <p>Review eight letters. See how the agent reads this writer’s next page.</p>
+          </div>
+          <div class="settings">
+            <label>Writer<select id="writer"></select></label>
+            <label
+              >Review policy<select id="policy">
+                <option value="learned">Learned gain</option>
+                <option value="margin">Uncertainty</option>
+                <option value="novelty">Novelty</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <div id="work">
+          <div class="grid">
+            <div class="left">
+              <div id="sheet">
+                <div class="edges">
+                  <span class="mono" id="specimen"></span>
+                  <button class="quiet" id="play">
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 8a7 7 0 1 1 1 7M3 3v5h5" />
+                    </svg>
+                    Replay pen
+                  </button>
+                </div>
+                <div id="ink" role="img" aria-label="Handwritten letter for review"></div>
+                <div class="edges baseline">
+                  <span>Page 01</span><span id="strokeCount"></span>
+                </div>
+              </div>
+              <div id="strip" role="group" aria-label="Review queue"></div>
+            </div>
+            <div class="review">
+              <div class="progress">
+                <strong class="mono" id="number"></strong
+                ><span id="pips" aria-hidden="true"></span>
+              </div>
+              <div id="question">
+                <h2>How do you read it?</h2>
+                <div class="guess">
+                  <span id="stamp"></span>
+                  <div>
+                    <span class="mono">Agent’s guess</span><strong id="guess"></strong>
+                  </div>
+                </div>
+                <button id="yes" class="primary">
+                  <span id="confirmText"></span><kbd>Enter</kbd>
+                </button>
+                <form id="change">
+                  <label for="letter">Or give a different reading</label>
+                  <div>
+                    <input
+                      id="letter"
+                      type="text"
+                      maxlength="1"
+                      autocomplete="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      placeholder="Type A–Z or a–z"
+                      required
+                      pattern="[A-Za-z]"
+                    /><button class="outline" type="submit">Use letter</button>
+                  </div>
+                </form>
+                <div class="smallrow">
+                  <button class="link" id="skip">Can’t tell</button><span>Case matters</span>
+                </div>
+              </div>
+              <div id="ready" hidden>
+                <h2>Ready for page two?</h2>
+                <p>
+                  Select a letter to revise it, or let the agent use your readings on 52 new
+                  samples.
+                </p>
+                <button id="finish" class="primary">Read page two <span>→</span></button>
+              </div>
+              <div class="note" aria-live="polite" id="note"></div>
+            </div>
+          </div>
+        </div>
+        <div id="outcome" hidden></div>
+        <p class="tip" id="policyNote"></p>
+      </section>
+      <section id="study" hidden>
+        <div class="intro">
+          <div>
+            <h1>Where did review <em>help?</em></h1>
+            <p>20 held-out writers · 1,040 letters on each page · simulated feedback</p>
+          </div>
+          <a
+            class="outline"
+            href="https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop/blob/main/results/budgets.tsv"
+            >View data ↗</a
+          >
+        </div>
+        <div class="report">
+          <div>
+            <h2>Correct letters gained on page two</h2>
+            <p>
+              Each line uses the same number of reviews per writer. Move the budget to compare.
+            </p>
+            <div id="plot"></div>
+            <label class="range"
+              >Reviews per writer <output id="amount" for="budget"></output
+              ><input type="range" min="0" max="52" value="8" id="budget"
+            /></label>
+          </div>
+          <div>
+            <label for="assumption">How does feedback work?</label>
+            <select id="assumption">
+              <option value="net">Use every reference label</option>
+              <option value="edits_only">Learn only from edits</option>
+              <option value="accept_all">Accept every suggestion</option>
+            </select>
+            <div id="totals" aria-live="polite"></div>
+            <p id="interpret"></p>
+            <button class="link" id="resetChart">Return to eight ideal reviews ↺</button>
+          </div>
+        </div>
+        <div class="aside">
+          <div>
+            <h2>Eight ideal reviews per writer</h2>
+            <p>
+              The learned policy gained 33 correct letters. Uncertainty gained 30. That gap
+              averages 0.15 letters per writer, with a 95% paired bootstrap interval of −0.40
+              to +0.70. It does not establish a winner.
+            </p>
+            <p>
+              Keeping only edits reduced the learned policy’s gain from 33 to 24. Confirming a
+              correct guess can teach the agent something, too.
+            </p>
+          </div>
+          <div>
+            <div class="mono">Learned gain minus uncertainty</div>
+            <div id="writers"></div>
+            <p>
+              Choose a writer to try their queue. Values count extra correct letters on page
+              two, at the fixed eight-review budget.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="method" hidden>
+        <div class="intro">
+          <div>
+            <h1>Two pages, <em>one writer.</em></h1>
+            <p>What the agent knows, what the reviewer sees and how to replay a decision.</p>
+          </div>
+        </div>
+        <div class="article">
+          <h2>01 &nbsp; Read</h2>
+          <p>
+            Each page groups 52 handwritten English letters from one session. The classifier
+            compares a centered image and a second image preserving letter height and vertical
+            position with a gallery of 4,160 training examples. The closest match gives the
+            initial reading.
+          </p>
+          <h2>02 &nbsp; Ask</h2>
+          <p>
+            The agent picks eight first-page letters without seeing page two. Uncertainty
+            favors close calls between labels. Novelty favors unfamiliar shapes. Learned gain
+            uses a linear model trained on held-out examples within the 40 training writers to
+            estimate how many later mistakes one review might prevent.
+          </p>
+          <h2>03 &nbsp; Remember</h2>
+          <p>
+            On page two, the agent checks its closest first-page example. If you labeled it and
+            it beats the training match, your reading wins. An abstention uses one slot and
+            supplies no label. Replay shows the original stroke order at an illustrative speed.
+          </p>
+          <h2>04 &nbsp; Check</h2>
+          <p>
+            Results compare case-sensitive predictions with the letters writers were prompted
+            to write. Some shapes are ambiguous. The study uses simulated responses on 20
+            unseen writers. Nobody’s decisions in this desk are added to the study.
+          </p>
+          <h2>05 &nbsp; Reproduce</h2>
+          <p>
+            Review a queue, finish it and download your decisions. From the
+            <a href="https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop"
+              >source directory</a
+            >, run <code>python -m study.desk replay run.sqlite review.json</code> using a new
+            database path. This reconstructs your decisions and scores them offline.
+          </p>
+          <p>
+            <a
+              href="https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop/blob/main/METHODS.md"
+              >Full protocol, metrics and limitations ↗</a
+            >
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>Inkrelay &nbsp; / &nbsp; Human-in-the-loop classification</span
+      ><span
+        >Ink adapted from <a href="https://doi.org/10.24432/C5FG8S">UJI Pen Characters v2</a> ·
+        Prat et al. ·
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span
+      >
+    </footer>
+  </body>
+</html>
