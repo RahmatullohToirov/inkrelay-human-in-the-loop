@@ -1,27 +1,14 @@
 """Retrain and reproduce all published records, or check them in place."""
 
 import argparse
-import csv
-from io import StringIO
+from itertools import chain
 import json
 from pathlib import Path
+from .formats import compact, tsv
 from .corpus import ROOT, parse
 from .evaluate import summarize
 from .sensitivity import controls
-
-
-def compact(data):
-    return json.dumps(data, separators=(",", ":"), allow_nan=False)
-
-
-def tsv(rows):
-    f = StringIO()
-    writer = csv.DictWriter(
-        f, fieldnames=list(rows[0]), delimiter="\t", lineterminator="\n"
-    )
-    writer.writeheader()
-    writer.writerows(rows)
-    return f.getvalue()
+from .shift import fit_and_rank, shift_outputs, records, FOLDER, frozen
 
 
 def outputs(model, pages):
@@ -53,15 +40,18 @@ def main():
     )
     args = parser.parse_args()
     if args.score_only:
+        frozen()
+        shifted = json.loads((ROOT / FOLDER / "model.json").read_bytes()), records()
         model = json.loads((ROOT / "results/model.json").read_bytes())
         pages = recorded()
     else:
         from .model import run
 
         model, pages = run(parse())
+        shifted = fit_and_rank()
     if args.output:
         args.output.mkdir(parents=True, exist_ok=False)
-    for name, text in outputs(model, pages):
+    for name, text in chain(outputs(model, pages), shift_outputs(*shifted)):
         raw = text.encode("utf-8")
         dest = (args.output or ROOT) / name
         if args.output:

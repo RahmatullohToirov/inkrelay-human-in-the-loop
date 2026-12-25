@@ -6,3 +6,5 @@ docs/pages.js linguist-generated=true
 docs/curves.js linguist-generated=true
 docs/fonts/** linguist-vendored=true
 results/* linguist-generated=true
+docs/transfer-data.js linguist-generated=true
+results/transfer/* linguist-generated=true

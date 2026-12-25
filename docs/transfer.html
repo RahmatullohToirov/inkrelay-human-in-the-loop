@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Inkrelay · Transfer lab</title>
+    <meta
+      name="description"
+      content="See how one reviewed character can change the next page. Explore correct and incorrect transfers, then read eight characters before and after seeing the model’s suggestions."
+    />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="transfer.css" />
+    <script defer src="transfer-data.js"></script>
+    <script defer src="ink.js"></script>
+    <script defer src="transfer.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar wrap">
+        <a href="index.html" class="brand"
+          ><img src="mark.svg" width="44" height="44" alt="" />Inkrelay</a
+        >
+        <nav aria-label="Sections">
+          <a href="index.html#desk">Review desk</a><a href="index.html#study">Study results</a
+          ><a href="#trace" aria-current="page">Transfer lab</a
+          ><a href="index.html#method">Method</a>
+        </nav>
+        <a href="https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop" class="repo"
+          >GitHub <span aria-hidden="true">↗</span></a
+        >
+      </div>
+    </header>
+    <main class="wrap">
+      <noscript>Enable JavaScript to explore the handwriting and trace changes.</noscript>
+      <section id="trace">
+        <div class="intro">
+          <div>
+            <h1>When memory <em>misleads.</em></h1>
+            <p>Follow one reviewed character into the same writer’s next session.</p>
+          </div>
+          <a class="primary" href="#read/W14/transferred"
+            >Try a two-pass review <span>→</span></a
+          >
+        </div>
+        <div class="exhibit">
+          <div class="case">
+            <div class="edges">
+              <strong id="byline" class="mono"></strong>
+              <div class="browse">
+                <a id="prev" aria-label="Previous case">←</a><span id="position"></span
+                ><a id="next" aria-label="Next case">→</a>
+              </div>
+            </div>
+            <div id="pair"></div>
+            <div class="caption" id="caption" aria-live="polite"></div>
+          </div>
+          <div class="explain">
+            <span class="mono">What if you kept this review?</span>
+            <h2 id="changeTitle"></h2>
+            <p id="why"></p>
+            <div class="switch">
+              <button id="off">Ignore it</button><button id="on">Use it</button>
+            </div>
+            <div class="details" id="detail"></div>
+            <div class="tracelinks">
+              <a id="tryWriter">Review this writer</a
+              ><button class="link" id="copy">Copy case link</button>
+            </div>
+          </div>
+        </div>
+        <div class="caseFilters">
+          <label>Review policy<select id="tracePolicy"></select></label>
+          <label
+            >Show changes<select id="kind">
+              <option value="all">All changes</option>
+              <option value="fix">Rescues</option>
+              <option value="harm">Regressions</option>
+              <option value="other">Still wrong</option>
+            </select></label
+          >
+          <p>
+            Cases use eight reference answers per writer. Switch a single review on or off to
+            see its effect.
+          </p>
+        </div>
+        <div class="comparison" id="results">
+          <h2>Does a letter policy travel?</h2>
+          <p>
+            The new task covers 45 digits, accented letters and other symbols. Both policies
+            use the same recognizer. One chooses reviews using a model trained on letters. The
+            other relearns which reviews to request.
+          </p>
+          <div class="labrow">
+            <div class="pad">
+              <label class="range"
+                >Reviews per writer <output id="amount" for="count">8</output
+                ><input id="count" type="range" min="0" max="45" value="8"
+              /></label>
+              <div id="ranking"></div>
+              <p>
+                Page one counts immediate fixes. Page two counts rescues minus regressions.
+                Random is the exact average over possible queues.
+              </p>
+            </div>
+            <div class="pad">
+              <label class="range"
+                >Unchecked suggestions <output id="chance" for="percent">0%</output
+                ><input id="percent" type="range" min="0" max="100" step="5" value="0"
+              /></label>
+              <p>
+                At eight reviews, suppose each suggestion is accepted unchecked with this
+                probability. Otherwise the reviewer uses the reference answer.
+              </p>
+              <div id="stress"></div>
+              <p>
+                “Worse” is the expected number of writers who lose correct readings out of 20.
+                These are hypothetical rates.
+              </p>
+            </div>
+          </div>
+          <p>
+            At eight ideal reviews the transferred policy gained 25 correct readings on page
+            two. Refitting gained 23. Their gap of 0.10 per writer has a paired 95% interval of
+            −0.35 to +0.55. The same writers appear in the original letter study.
+          </p>
+          <a
+            href="https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop/blob/main/TRANSFER.md"
+            >Read the full protocol ↗</a
+          >
+        </div>
+      </section>
+      <section id="read" hidden>
+        <div class="intro">
+          <div>
+            <h1>Read <em>before</em> the hint.</h1>
+            <p>
+              Give your own readings first. Then decide again with the agent’s suggestions.
+            </p>
+          </div>
+          <a class="outline" href="#trace">← Transfer lab</a>
+        </div>
+        <div class="deskbar">
+          <label>Writer<select id="writer"></select></label
+          ><label>Review policy<select id="policy"></select></label>
+          <p id="status" role="status"></p>
+        </div>
+        <div id="draft">
+          <div class="labrow">
+            <div class="case" id="paper">
+              <div class="edges">
+                <span id="pass" class="mono"></span><span id="index"></span>
+              </div>
+              <div id="symbol" role="img" aria-label="Handwritten character to read"></div>
+              <div id="steps"></div>
+            </div>
+            <div class="pad" id="picker">
+              <h2 id="prompt"></h2>
+              <div id="hint"></div>
+              <div id="keyboard"></div>
+              <div class="smallrow">
+                <button class="link" id="back">← Previous</button
+                ><button id="abstain" class="link">Can’t tell</button>
+              </div>
+            </div>
+          </div>
+          <p class="tip">
+            Choose one character or abstain. Your first readings lock when you reveal the
+            suggestions. Progress stays in this tab and is excluded from the study.
+          </p>
+        </div>
+        <div id="summary" class="article wide" hidden></div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>Inkrelay &nbsp; / &nbsp; Transfer lab</span
+      ><span
+        >Ink adapted from <a href="https://doi.org/10.24432/C5FG8S">UJI Pen Characters v2</a> ·
+        Prat et al. ·
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span
+      >
+    </footer>
+  </body>
+</html>

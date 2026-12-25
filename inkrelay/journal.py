@@ -5,6 +5,8 @@ from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
 import sqlite3
+from collections.abc import Mapping
+from types import MappingProxyType
 
 
 class Conflict(RuntimeError):
@@ -26,6 +28,10 @@ class Review:
     name: str = ""
 
     def __post_init__(self):
+        object.__setattr__(self, "tasks", tuple(self.tasks))
+        object.__setattr__(self, "labels", tuple(self.labels))
+        if not isinstance(self.name, str):
+            raise ValueError("Invalid batch name")
         if type(self.budget) is not int or not 0 <= self.budget <= len(self.tasks):
             raise ValueError("Budget outside batch")
         if not self.labels or any(
@@ -61,7 +67,7 @@ class Snapshot:
     plan: Review
     version: int
     sealed: bool
-    answers: dict[str, str | None]
+    answers: Mapping[str, str | None]
 
     @property
     def pending(self):
@@ -75,6 +81,19 @@ class Snapshot:
 
 def encode(obj):
     return json.dumps(obj, separators=(",", ":"), sort_keys=True, allow_nan=False)
+
+
+def _decision(selected, key, label, labels):
+    if not isinstance(key, str) or key not in selected:
+        raise ValueError("Item outside review budget")
+    if label is not None and label not in labels:
+        raise ValueError("Unknown label")
+    action = (
+        "abstain"
+        if label is None
+        else ("approve" if label == selected[key] else "edit")
+    )
+    return {"action": action, "key": key, "label": label}
 
 
 class Journal:
@@ -95,31 +114,64 @@ class Journal:
             yield db
 
     def create(self, plan: Review):
+        return self._initialize(plan, [])
+
+    def restore(self, plan: Review, decisions):
+        """Import an ordered stream of (key, label) pairs and seal atomically."""
+        selected = {t.key: t.prediction for t in plan.selected}
+        events = [_decision(selected, k, v, plan.labels) for k, v in decisions]
+        if {e["key"] for e in events} != set(selected):
+            raise ValueError("Incomplete review")
+        return self._initialize(plan, [*events, {"action": "seal"}])
+
+    def _initialize(self, plan, events):
         with self._connection(create=True) as db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS history (rev INTEGER PRIMARY KEY, event TEXT NOT NULL)"
             )
             if db.execute("SELECT 1 FROM history").fetchone():
                 raise Conflict("Journal already exists")
-            db.execute("INSERT INTO history VALUES(0,?)", (encode(asdict(plan)),))
-        return self.read()
+            db.executemany(
+                "INSERT INTO history VALUES(?,?)",
+                ((i, encode(e)) for i, e in enumerate([asdict(plan), *events])),
+            )
+            return self._load(db)[0]
 
     @staticmethod
     def _load(db):
-        entries = [
-            json.loads(s)
-            for (s,) in db.execute("SELECT event FROM history ORDER BY rev")
-        ]
-        p = entries[0]
-        plan = Review(
-            tuple(Task(**t) for t in p["tasks"]),
-            tuple(p["labels"]),
-            p["budget"],
-            p["name"],
-        )
-        answers = {e["key"]: e["label"] for e in entries[1:] if e["action"] != "seal"}
+        entries = []
+        for rev, raw in db.execute("SELECT rev,event FROM history ORDER BY rev"):
+            if rev != len(entries):
+                raise ValueError("Nonconsecutive journal revisions")
+            entries.append(json.loads(raw))
+        if not entries:
+            raise ValueError("Missing journal plan")
+        try:
+            p = entries[0]
+            plan = Review(
+                tuple(Task(**t) for t in p["tasks"]),
+                tuple(p["labels"]),
+                p["budget"],
+                p["name"],
+            )
+            selected = {t.key: t.prediction for t in plan.selected}
+            answers = {}
+            sealed = False
+            for e in entries[1:]:
+                if sealed:
+                    raise ValueError("Event after seal")
+                if e == {"action": "seal"}:
+                    if set(answers) != set(selected):
+                        raise ValueError("Incomplete sealed batch")
+                    sealed = True
+                    continue
+                if e != _decision(selected, e["key"], e["label"], plan.labels):
+                    raise ValueError("Inconsistent journal action")
+                answers[e["key"]] = e["label"]
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise ValueError("Malformed journal entry") from exc
         return Snapshot(
-            plan, len(entries) - 1, entries[-1].get("action") == "seal", answers
+            plan, len(entries) - 1, sealed, MappingProxyType(answers)
         ), entries
 
     def read(self):
@@ -146,16 +198,7 @@ class Journal:
                 event = {"action": "seal"}
             else:
                 selected = {t.key: t.prediction for t in state.plan.selected}
-                if key not in selected:
-                    raise ValueError("Item outside review budget")
-                if label is not None and label not in state.plan.labels:
-                    raise ValueError("Unknown label")
-                action = (
-                    "abstain"
-                    if label is None
-                    else ("approve" if label == selected[key] else "edit")
-                )
-                event = {"action": action, "key": key, "label": label}
+                event = _decision(selected, key, label, state.plan.labels)
             if version < state.version and events[version + 1] == event:
                 return state
             if state.version != version:

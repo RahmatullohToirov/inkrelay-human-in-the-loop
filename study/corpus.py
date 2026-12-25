@@ -9,6 +9,12 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 DIGEST = "0881b522911b99d9922820289441b50fd3d307f71cd7f9cc70e86872424a5f90"
 ALPHABET = string.ascii_letters
+FAMILIES = {
+    "digits": string.digits,
+    "accented": "ÁÉÍÑÓÚÜáéíñóúü",
+    "marks": """!"$%'(),-.:;<>?@¡ªº¿€""",
+}
+EXTRA = "".join(FAMILIES.values())
 
 
 @dataclass(frozen=True)
@@ -19,7 +25,7 @@ class Glyph:
     ink: list[list[tuple[int, int]]]
 
 
-def parse(archive=ROOT / "data/uji.zip"):
+def parse(archive=ROOT / "data/uji.zip", *, alphabet=ALPHABET):
     if hashlib.sha256(archive.read_bytes()).hexdigest() != DIGEST:
         raise ValueError("Unexpected UJI archive digest")
     with ZipFile(archive) as z:
@@ -59,9 +65,9 @@ def parse(archive=ROOT / "data/uji.zip"):
             return hashlib.sha256(f"ink-{key[0]}-{key[1]}-{item[0]}".encode()).digest()
 
         selected = [
-            g for _, g in sorted(enumerate(page), key=position) if g.label in ALPHABET
+            g for _, g in sorted(enumerate(page), key=position) if g.label in alphabet
         ]
-        if set(g.label for g in selected) != set(ALPHABET):
-            raise ValueError("Incomplete alphabet")
+        if set(g.label for g in selected) != set(alphabet):
+            raise ValueError("Incomplete character set")
         letters.extend(selected)
     return letters

@@ -1,0 +1,390 @@
+.intro .primary {
+  width: auto;
+  gap: 24px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.exhibit,
+.labrow {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+}
+.labrow {
+  grid-template-columns: 1fr 1fr;
+}
+.explain,
+.case,
+.pad {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  min-width: 0;
+  padding: 29px;
+}
+.case {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.case .edges {
+  position: static;
+  padding: 15px 24px;
+  min-height: 66px;
+}
+.browse,
+.switch,
+.tracelinks,
+.caseFilters,
+.deskbar,
+.counts,
+#steps,
+#hint {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.browse {
+  font-size: 13px;
+}
+.browse a {
+  font-size: 19px;
+  width: 34px;
+  line-height: 32px;
+  text-align: center;
+  border-radius: 50%;
+  border: 1px solid var(--rule);
+  text-decoration: none;
+}
+.browse a:hover {
+  background: #edf1ff;
+}
+#pair,
+#symbol {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex: 1;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 42px,
+    #95b0db60 42px,
+    #95b0db60 43px
+  );
+  border-block: 1px solid var(--rule);
+  padding: 13px 0;
+  color: var(--blue);
+}
+#pair div {
+  flex: 0 1 43%;
+  min-width: 0;
+  text-align: center;
+}
+#pair span:not(.arrow) {
+  font-size: 13px;
+  color: var(--grey);
+  background: var(--paper);
+  padding: 3px;
+}
+#pair svg {
+  display: block;
+  width: 100%;
+  height: 185px;
+  margin: 4px 0;
+}
+#pair strong {
+  display: inline-block;
+  font: 600 33px/1 var(--serif);
+  padding: 10px 12px 3px;
+  background: #edf1ff;
+  border-radius: 7px;
+  min-width: 48px;
+}
+.arrow {
+  font: 36px var(--sans);
+  color: var(--grey);
+}
+.caption {
+  font-size: 16px;
+  text-align: center;
+  padding: 21px;
+}
+.explain h2,
+.pad h2 {
+  margin: 16px 0 10px;
+}
+.switch {
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 10px;
+  margin: 18px 0;
+  gap: 5px;
+}
+.switch button {
+  flex: 1;
+  border: 0;
+}
+.switch [aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.details div,
+.tracelinks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.details div {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.details small {
+  color: var(--grey);
+}
+.tracelinks {
+  border-top: 1px solid var(--rule);
+  margin-top: 16px;
+  padding-top: 10px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.caseFilters,
+.deskbar {
+  margin: 21px 0;
+  gap: 20px;
+}
+.caseFilters p,
+.deskbar p {
+  font-size: 13px;
+  max-width: 420px;
+  margin-left: auto;
+}
+.caseFilters label,
+.deskbar label {
+  min-width: 155px;
+}
+.comparison {
+  border-top: 1px solid var(--rule);
+  padding-top: 40px;
+  margin-top: 42px;
+}
+.comparison h2 {
+  font-size: 44px;
+}
+.comparison > p {
+  max-width: 850px;
+  margin: 14px 0;
+}
+.comparison .labrow {
+  margin: 28px 0;
+}
+.pad p {
+  font-size: 14px;
+  margin-top: 15px;
+}
+#ranking td:not(:first-child),
+#stress td:not(:first-child),
+.pad th:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#ranking,
+#stress {
+  margin-top: 18px;
+}
+.range {
+  flex-wrap: wrap;
+}
+.range input {
+  min-width: 90px;
+}
+#read .intro {
+  padding-bottom: 6px;
+}
+#symbol svg {
+  height: 270px;
+  width: 100%;
+  display: block;
+}
+#steps {
+  align-self: center;
+  gap: 6px;
+  padding: 18px 4px;
+}
+#steps span {
+  background: var(--bg);
+  width: 32px;
+  line-height: 34px;
+  text-align: center;
+  border-radius: 5px;
+  font-size: 14px;
+}
+#steps .here {
+  background: var(--blue);
+  color: white;
+}
+#keyboard > div {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 15px;
+}
+#keyboard button {
+  font-size: 20px;
+  padding: 0;
+  min-height: 38px;
+}
+#keyboard button:hover,
+#hint button:hover {
+  background: var(--blue);
+  color: white;
+}
+#keyboard > div:nth-child(2) {
+  grid-template-columns: repeat(7, 1fr);
+}
+#keyboard > div:nth-child(3) {
+  grid-template-columns: repeat(7, 1fr);
+}
+#hint {
+  flex-wrap: wrap;
+}
+#hint .outline {
+  flex: 1;
+}
+#hint p {
+  margin: 4px 0 15px;
+}
+#picker h2 {
+  margin-top: 0;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.counts {
+  border-block: 1px solid var(--rule);
+  padding: 12px 0;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.counts b {
+  color: var(--blue);
+}
+#summary .scroll {
+  margin-top: 17px;
+}
+@media (max-width: 980px) {
+  .exhibit {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 16px;
+  }
+  .pad,
+  .explain {
+    padding: 20px;
+  }
+  .caseFilters p {
+    max-width: 300px;
+  }
+}
+@media (max-width: 790px) {
+  .exhibit,
+  .labrow {
+    grid-template-columns: 100%;
+    gap: 18px;
+  }
+  .caseFilters,
+  .deskbar {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .caseFilters p,
+  .deskbar p {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .caseFilters label,
+  .deskbar label {
+    flex: 1;
+    min-width: 0;
+  }
+  .caseFilters select,
+  .deskbar select {
+    padding-left: 6px;
+    font-size: 13px;
+  }
+  .intro .primary {
+    display: inline-flex;
+    margin-top: 18px;
+  }
+  #symbol svg {
+    height: 170px;
+  }
+  .case .edges {
+    padding: 10px 12px;
+    min-height: 52px;
+  }
+  .explain h2,
+  .comparison h2 {
+    font-size: 32px;
+  }
+  #steps {
+    padding: 10px;
+  }
+}
+@media (max-width: 510px) {
+  #pair svg {
+    height: 128px;
+  }
+  .caption {
+    font-size: 14px;
+    padding: 12px;
+  }
+  #pair span:not(.arrow) {
+    font-size: 11px;
+  }
+  .arrow {
+    font-size: 24px;
+  }
+  #steps {
+    gap: 4px;
+  }
+  #steps span {
+    width: 28px;
+  }
+  #keyboard > div:first-child {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  #hint .outline {
+    font-size: 13px;
+    padding: 0 7px;
+  }
+  #symbol svg {
+    height: 125px;
+  }
+  #picker h2 {
+    font-size: 25px;
+  }
+  .pad,
+  .explain {
+    padding: 16px;
+  }
+  #keyboard > div {
+    margin-top: 9px;
+  }
+  #keyboard button {
+    font-size: 18px;
+    min-height: 36px;
+  }
+  #ranking th,
+  #stress th {
+    font-size: 12px;
+  }
+  .caseFilters label:last-of-type {
+    flex: 1.2;
+  }
+}

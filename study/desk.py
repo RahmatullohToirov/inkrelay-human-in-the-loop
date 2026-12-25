@@ -7,55 +7,96 @@ import sqlite3
 
 from inkrelay import Conflict, Journal, Review, Task
 from .build import recorded
-from .corpus import ALPHABET
-from .evaluate import effect
+from .corpus import ALPHABET, EXTRA
+from .shift import records, RANKS
+from .evaluate import effect, BUDGET
 
 
-def find(writer):
-    for page in recorded():
+def find(writer, extended=False):
+    for page in records() if extended else recorded():
         if page["writer"] == writer:
             return page
     raise ValueError("Unknown test writer")
 
 
-def plan(page, policy, budget):
+def plan(page, policy, budget, extended=False):
     if not isinstance(policy, str) or policy not in page["order"]:
         raise ValueError("Invalid ranking policy")
     order = page["order"][policy]
     tasks = tuple(Task(str(i), page["first"][i]["pred"]) for i in order)
-    return Review(tasks, tuple(ALPHABET), budget, page["writer"] + "/" + policy)
+    prefix = "transfer/" if extended else ""
+    return Review(
+        tasks,
+        tuple(EXTRA if extended else ALPHABET),
+        budget,
+        prefix + page["writer"] + "/" + policy,
+    )
 
 
 def replay(data, journal):
-    if not isinstance(data, dict) or data.get("schema") != "inkrelay/1":
-        raise ValueError("Expected inkrelay/1 export")
-    page = find(data.get("writer"))
-    spec = plan(page, data.get("policy"), data.get("budget"))
+    if not isinstance(data, dict) or data.get("schema") not in (
+        "inkrelay/1",
+        "inkrelay/2",
+    ):
+        raise ValueError("Expected an Inkrelay decision export")
+    extended = data["schema"] == "inkrelay/2"
+    if extended and (
+        data.get("task") != "transfer"
+        or data.get("budget") != BUDGET
+        or data.get("policy") not in RANKS
+    ):
+        raise ValueError("Unknown transfer study or budget")
+    page = find(data.get("writer"), extended)
+    spec = plan(page, data.get("policy"), data.get("budget"), extended)
     answers = data.get("answers")
     if not isinstance(answers, list) or len(answers) != spec.budget:
         raise ValueError("Incomplete review")
+    width = 3 if extended else 2
     for task, pair in zip(spec.selected, answers, strict=True):
         if (
             not isinstance(pair, list)
-            or len(pair) != 2
+            or len(pair) != width
             or type(pair[0]) is not int
             or str(pair[0]) != task.key
-            or (pair[1] is not None and pair[1] not in spec.labels)
         ):
             raise ValueError("Review does not match the selected tasks")
-    state = journal.create(spec)
-    for i, label in answers:
-        state = journal.decide(state.version, str(i), label)
-    return journal.seal(state.version)
+    return journal.restore(
+        spec, ((str(pair[0]), pair[j]) for j in range(1, width) for pair in answers)
+    )
 
 
-def score(state):
+def compare_readings(page, first, final):
+    same = helped = harmed = other = 0
+    for i, label in first.items():
+        truth = page["first"][i]["truth"]
+        if label == final[i]:
+            same += 1
+        elif final[i] == truth:
+            helped += 1
+        elif label == truth:
+            harmed += 1
+        else:
+            other += 1
+    return dict(
+        unchanged=same,
+        gained=helped,
+        lost=harmed,
+        other_change=other,
+        initial_matches=sum(
+            page["first"][i]["truth"] == label for i, label in first.items()
+        ),
+        initial_page_two_gain=sum(change["delta"] for change in effect(page, first)),
+    )
+
+
+def score(state, events=None):
     state.result()
-    page = find(state.plan.name.split("/")[0])
+    extended = state.plan.name.startswith("transfer/")
+    page = find(state.plan.name.split("/")[-2], extended)
     answers = {int(i): v for i, v in state.answers.items()}
     changes = effect(page, answers)
     correct = sum(r["pred"] == r["truth"] for r in page["second"])
-    return dict(
+    result = dict(
         batch=state.plan.name,
         reviewed=len(answers),
         abstained=sum(v is None for v in answers.values()),
@@ -64,6 +105,10 @@ def score(state):
         after=correct + sum(r["delta"] for r in changes),
         changes=changes,
     )
+    if extended and events is not None:
+        initial = {int(e["key"]): e["label"] for e in events[1 : 1 + BUDGET]}
+        result["revision"] = compare_readings(page, initial, answers)
+    return result
 
 
 def preview(ink):
@@ -80,9 +125,9 @@ def preview(ink):
         )
 
 
-def show(state):
+def show(state, journal):
     if state.sealed:
-        print(json.dumps(score(state), indent=2))
+        print(json.dumps(score(state, journal.events()), indent=2))
         return
     print(
         f"{state.plan.name}   revision {state.version}   pending {len(state.pending)}"
@@ -137,7 +182,7 @@ def main():
                 return
             case "replay":
                 state = replay(json.loads(args.export.read_bytes()), journal)
-        show(state)
+        show(state, journal)
     except (ValueError, OSError, sqlite3.Error, Conflict) as exc:
         parser.exit(1, f"Review failed: {exc}\n")
 

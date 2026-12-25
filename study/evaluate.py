@@ -3,7 +3,6 @@
 from random import Random
 from inkrelay import transfer
 
-N = 52
 BUDGET = 8
 POLICIES = ("learned", "margin", "novelty", "random", "oracle")
 METRICS = ("direct", "rescued", "broken", "net", "edits_only", "accept_all")
@@ -45,8 +44,9 @@ def values(page):
 
 def trajectory(page):
     contributions = values(page)
+    n = len(contributions)
     ranks = dict(page["order"])
-    ranks["oracle"] = sorted(range(N), key=lambda i: -contributions[i][3])
+    ranks["oracle"] = sorted(range(n), key=lambda i: -contributions[i][3])
     aggregate = {}
     for name, order in ranks.items():
         cumulative = [(0,) * len(METRICS)]
@@ -57,8 +57,8 @@ def trajectory(page):
                 )
             )
         aggregate[name] = cumulative
-    totals = aggregate["learned"][-1]
-    aggregate["random"] = [tuple(t * k / N for t in totals) for k in range(N + 1)]
+    totals = aggregate["margin"][-1]
+    aggregate["random"] = [tuple(t * k / n for t in totals) for k in range(n + 1)]
     return aggregate
 
 
@@ -77,11 +77,12 @@ def contrast(deltas):
     )
 
 
-def summarize(pages):
+def summarize(pages, *, policies=POLICIES, primary=("learned", "margin")):
+    n = len(pages[0]["first"])
     writers = []
     curves = [trajectory(p) for p in pages]
     for page, curve in zip(pages, curves, strict=True):
-        for policy in POLICIES:
+        for policy in policies:
             writers.append(
                 dict(
                     writer=page["writer"],
@@ -91,13 +92,13 @@ def summarize(pages):
                 )
             )
     table = []
-    for policy in POLICIES:
-        for k in range(N + 1):
+    for policy in policies:
+        for k in range(n + 1):
             if policy == "random":
                 # The common denominator is the page length. Sum integer counts
                 # before dividing to avoid version-dependent floating-point sums.
                 totals = [
-                    sum(c["learned"][N][j] for c in curves) * k / N
+                    sum(c["margin"][n][j] for c in curves) * k / n
                     for j in range(len(METRICS))
                 ]
             else:
@@ -107,16 +108,16 @@ def summarize(pages):
             table.append(
                 dict(policy=policy, budget=k, **dict(zip(METRICS, totals, strict=True)))
             )
-    diffs = [c["learned"][BUDGET][3] - c["margin"][BUDGET][3] for c in curves]
+    diffs = [c[primary[0]][BUDGET][3] - c[primary[1]][BUDGET][3] for c in curves]
     summary = dict(
         writers=len(pages),
         budget=BUDGET,
-        letters_per_session=N * len(pages),
+        letters_per_session=n * len(pages),
         correct={
             k: sum(a["pred"] == a["truth"] for page in pages for a in page[k])
             for k in ("first", "second")
         },
-        paired_learned_minus_margin=contrast(diffs),
+        **{"paired_" + primary[0] + "_minus_" + primary[1]: contrast(diffs)},
         at_budget=[row for row in table if row["budget"] == BUDGET],
     )
     return writers, table, summary

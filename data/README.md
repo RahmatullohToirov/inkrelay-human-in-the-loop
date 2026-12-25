@@ -4,7 +4,16 @@
 
 `uji.zip` is the [original archive](https://archive.ics.uci.edu/static/public/177/uji+pen+characters+version+2.zip) with a shorter filename. Its SHA-256 digest is `0881b522911b99d9922820289441b50fd3d307f71cd7f9cc70e86872424a5f90`. It includes upstream documentation in `uji2.names`.
 
-The archive contains 11,640 isolated pen traces from 60 writers. Each writer contributed 97 characters in two sessions. The benchmark selects both cases of A–Z, giving 6,240 examples. It excludes digits, accented letters and punctuation. Each writer contributes 104 letters. The original writer split gives 4,160 training and 2,080 evaluation examples. No third session or unobserved alphabet is available.
+The archive contains 11,640 isolated pen traces from 60 writers. Each writer contributed 97 characters in two sessions. Two tasks partition all samples using the same original writer split.
+
+| Task | Classes per session | Training samples from 40 writers | Evaluation samples from 20 writers |
+|---|---:|---:|---:|
+| [Letters](../METHODS.md) | 52 ASCII letters | 4,160 | 2,080 |
+| [Transfer](../TRANSFER.md) | 10 digits, 14 accented letters and 21 other marks | 3,600 | 1,800 |
+
+Each writer contributes 194 samples across both tasks. No sample appears in both tasks. The shared writers mean that the second task is not an independent population replication. Each task fits a separate recognition gallery. The original ranking policy is also applied unchanged to the transfer task.
+
+The original [predictions](../results/predictions.jsonl) and [transfer predictions](../results/transfer/predictions.jsonl) each contain one JSON object per evaluation writer. The fields `first` and `second` contain ordered samples. `ink` lists strokes and their coordinates, `truth` is the requested character, `pred` the gallery prediction, `rival` the closest alternative class, `d` the squared gallery distance and `margin` the relative class margin in millionths. On page two, `owner` points to the nearest page-one item, `gap` is the gallery distance minus that item’s distance and `closer` lists page-one positions strictly closer than the gallery. Array offsets start at zero. `order` contains complete queue permutations. The test labels are public for scoring and never supplied to the ranking function.
 
 The explorer contains derived coordinates scaled to tenths of a millimetre, with repeated adjacent points removed. Character identities are retained for scoring, letter positions shuffled within each session and model outputs added. The visual replay shows stroke order. No pen timing was recorded. The archive, derived strokes and depictions of them retain CC BY 4.0 attribution. The code license is separate.
 

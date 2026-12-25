@@ -1,0 +1,69 @@
+{
+  "writers": 20,
+  "budget": 8,
+  "letters_per_session": 900,
+  "correct": {
+    "first": 671,
+    "second": 661
+  },
+  "paired_transferred_minus_refitted": {
+    "mean": 0.1,
+    "low": -0.35,
+    "high": 0.55,
+    "wins": 6,
+    "ties": 9,
+    "losses": 5
+  },
+  "at_budget": [
+    {
+      "policy": "transferred",
+      "budget": 8,
+      "direct": 100,
+      "rescued": 26,
+      "broken": 1,
+      "net": 25,
+      "edits_only": 18,
+      "accept_all": -8
+    },
+    {
+      "policy": "refitted",
+      "budget": 8,
+      "direct": 118,
+      "rescued": 25,
+      "broken": 2,
+      "net": 23,
+      "edits_only": 17,
+      "accept_all": -17
+    },
+    {
+      "policy": "margin",
+      "budget": 8,
+      "direct": 96,
+      "rescued": 18,
+      "broken": 1,
+      "net": 17,
+      "edits_only": 11,
+      "accept_all": -10
+    },
+    {
+      "policy": "novelty",
+      "budget": 8,
+      "direct": 71,
+      "rescued": 22,
+      "broken": 2,
+      "net": 20,
+      "edits_only": 15,
+      "accept_all": -5
+    },
+    {
+      "policy": "random",
+      "budget": 8,
+      "direct": 40.71111111111111,
+      "rescued": 14.933333333333334,
+      "broken": 1.0666666666666667,
+      "net": 13.866666666666667,
+      "edits_only": 8.177777777777777,
+      "accept_all": 0.7111111111111111
+    }
+  ]
+}

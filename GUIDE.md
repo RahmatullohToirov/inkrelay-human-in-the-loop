@@ -60,4 +60,24 @@ python -m study.desk show tiny.sqlite
 
 Use `-` as the label to abstain. Use `--policy margin` or `--policy novelty` on start to change the selection rule. The first answer takes effect only after sealing.
 
-The web desk keeps an editable draft per writer and policy. Its JSON export stores final decisions in queue order. Replaying creates a new sealed journal with those final decisions. Intermediate browser corrections are absent. To preserve a full revision history, use the Python API or CLI throughout.
+The original letter desk keeps an editable draft per writer and policy. Its JSON export stores final decisions in queue order. Replaying creates a new sealed journal with those final decisions. Intermediate browser corrections are absent. To preserve a full revision history, use the Python API or CLI throughout.
+
+## Replay a two-pass review
+
+Open [the two-pass desk](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/transfer.html#read/W14/transferred) and choose one of the 45 symbols or abstain for each prompt. Reveal the suggestions, make a second pass and download `two-pass.json`. From the source checkout, run the following commands with a new database path.
+
+```sh
+python -m study.desk replay two.sqlite two-pass.json
+python -m study.desk show two.sqlite
+python -m study.desk events two.sqlite
+```
+
+`inkrelay/2` uses task `transfer` and eight rows of `[page_one_index, first_reading, final_reading]` in selection order. An abstention is JSON `null`. Python validates the writer, policy, exact queue and labels before import. It records eight initial answers followed by eight final decisions and a seal. The review screen lets you step back within a pass. The export contains the committed answer for each pass. It excludes intermediate clicks.
+
+The result includes the original and final page-two counts in `before` and `after`. Add `revision.initial_page_two_gain` to `before` for the first-pass count. The `gained` and `lost` fields count first-page matches gained or lost between passes. An abstention does not match the reference. The two scores describe decisions in this exercise. They cannot measure the causal effect of showing hints.
+
+## Restore decisions atomically
+
+`journal.restore(plan, decisions)` takes a new `Review` and an ordered iterable of `(key, label)` pairs. Every selected key must occur at least once. Repeated keys record revisions. The method validates the stream and commits the plan, decisions and seal together in SQLite. A failed transaction leaves no partially imported history. An existing batch raises `Conflict`. Use `journal.read()` to resume a completed import.
+
+When loading a batch, the library checks consecutive revisions, valid actions and labels, selection membership and seal completeness. Snapshots expose a read-only mapping. These consistency checks assume a trusted local database.

@@ -1,0 +1,13 @@
+policy	family	selected	direct	rescued	broken	net	edits_only	accept_all
+transferred	digits	46	30	8	1	7	7	-3
+transferred	accented	92	59	16	0	16	10	-3
+transferred	marks	22	11	2	0	2	1	-2
+refitted	digits	43	30	9	2	7	5	-3
+refitted	accented	81	65	12	0	12	9	-7
+refitted	marks	36	23	4	0	4	3	-7
+margin	digits	38	19	8	1	7	5	1
+margin	accented	80	52	6	0	6	4	-6
+margin	marks	42	25	4	0	4	2	-5
+novelty	digits	29	12	6	1	5	4	-1
+novelty	accented	76	41	13	0	13	8	-1
+novelty	marks	55	18	3	1	2	3	-3

@@ -110,6 +110,107 @@ def check(browser, url, width, capture):
     at("nav a").last.click()
     at("#method").wait_for()
     fits()
+    at('nav a[href="transfer.html"]').click()
+    at("#pair svg").first.wait_for()
+    tab.evaluate("document.fonts.ready")
+    fits()
+    assert at("#byline").inner_text().startswith("W33")
+    assert at("#pair strong").all_text_contents() == ["0", "0"]
+    if capture and width == 1280:
+        tab.screenshot(
+            path=str(capture.with_name("transfer-preview.png")),
+            clip={"x": 0, "y": 0, "width": 1280, "height": 839},
+        )
+    if width == 1280:
+        # Cross-check the browser's actual transfer decisions on every queue, using
+        # independent Python results for all four policies.
+        import csv
+
+        with (ROOT / "results/transfer/by-writer.tsv").open(encoding="utf-8") as f:
+            expected = {
+                row["writer"] + "/" + row["policy"]: [
+                    int(row["net"]),
+                    int(row["rescued"]),
+                    int(row["broken"]),
+                ]
+                for row in csv.DictReader(f, delimiter="\t")
+                if row["policy"] != "random"
+            }
+        actual = tab.evaluate("""() => Object.fromEntries(shift.pages.flatMap(p=>Object.keys(names).map(name=>{
+          const v=score(p,name);
+          return [p.writer+'/'+name,[v.after-v.before,v.changes.filter(c=>c.delta>0).length,v.changes.filter(c=>c.delta<0).length]];
+        })))""")
+        assert actual == expected
+    at("#off").click()
+    assert at("#pair strong").last.inner_text() == "Ü"
+    at("#on").click()
+    at("#next").click()
+    tab.wait_for_function("location.hash.startsWith('#trace/transferred/all/')")
+    next_case = at("#byline").inner_text()
+    tab.reload()
+    assert at("#byline").inner_text() == next_case
+    at("#prev").click()
+    tab.wait_for_function("location.hash.endsWith('/W33/37')")
+    assert at("#pair strong").all_text_contents() == ["0", "0"]
+    at("#tracePolicy").select_option("refitted")
+    tab.wait_for_function("location.hash === '#trace/refitted/all'")
+    at("#kind").select_option("harm")
+    tab.wait_for_function("location.hash === '#trace/refitted/harm'")
+    assert "lost" in at("#changeTitle").inner_text()
+    at("#count").press("Home")
+    assert at("#ranking td").nth(2).inner_text() == "0"
+    at("#percent").press("End")
+    assert at("#stress td").nth(1).inner_text() == "-8"
+    at('a[href="#read/W14/transferred"]').click()
+    at("#keyboard").wait_for()
+    assert at("#keyboard button").count() == 45
+    assert not at("#hint").inner_text()
+    fits()
+    at("#abstain").click()
+    at("#back").click()
+    for char in ["<", ">", "'", '"', "0", "¿", "Ü", "€"]:
+        at("#keyboard").get_by_role("button", name=char, exact=True).click()
+    assert at("#steps span").all_text_contents() == [
+        "<",
+        ">",
+        "'",
+        '"',
+        "0",
+        "¿",
+        "Ü",
+        "€",
+    ]
+    tab.reload()
+    at("#advance").click()
+    assert at("#keep").inner_text().endswith("<")
+    at("#take").click()
+    at("#back").click()
+    at("#keep").click()
+    at("#back").click()
+    tab.reload()
+    for char in "3áÁªÑ¿ÚÍ":
+        at("#keyboard").get_by_role("button", name=char, exact=True).click()
+    at("#advance").click()
+    at("#summary").wait_for()
+    fits()
+    assert "8 matches" in at("#summary h2").inner_text()
+    with tab.expect_download() as exported:
+        at("#export").click()
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "two-pass.json"
+        exported.value.save_as(path)
+        cmd = [sys.executable, "-S", "-m", "study.desk"]
+        db = str(path.with_suffix(".db"))
+        first = json.loads(
+            subprocess.check_output(cmd + ["replay", db, str(path)], cwd=ROOT)
+        )
+        again = json.loads(subprocess.check_output(cmd + ["show", db], cwd=ROOT))
+        assert first == again and first["after"] == 35 and first["matched"] == 8
+        assert first["revision"]["gained"] == 7
+    at("#restart").click()
+    at("#policy").select_option("margin")
+    tab.wait_for_function("location.hash === '#read/W14/margin'")
+    assert not at("#hint").inner_text()
     assert not errors, errors
     tab.close()
     print("Passed", width)

@@ -145,3 +145,55 @@ class JournalTests(unittest.TestCase):
                 [("k", 0)], lambda x: Proposal("A", float("nan")), budget=1
             )
         self.assertFalse(self.path.exists())
+
+    def test_rollback_mid_import_and_retry(self):
+        import sqlite3
+        from contextlib import closing
+
+        with closing(sqlite3.connect(self.path)) as db:
+            db.executescript("""
+            CREATE TABLE history(rev INTEGER PRIMARY KEY, event TEXT NOT NULL);
+            CREATE TRIGGER stop BEFORE INSERT ON history WHEN NEW.rev=2
+              BEGIN SELECT RAISE(ABORT,'interruption'); END;
+            """)
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "interruption"):
+                self.j.restore(self.plan, [("k", "A"), ("l", None)])
+            self.assertEqual(
+                db.execute("SELECT count(*) FROM history").fetchone()[0], 0
+            )
+            db.execute("DROP TRIGGER stop")
+        state = self.j.restore(self.plan, [("k", "A"), ("l", None)])
+        self.assertTrue(state.sealed)
+        self.assertEqual(state.version, 3)
+        with self.assertRaises(Conflict):
+            self.j.restore(self.plan, [("k", "A"), ("l", "A")])
+        self.assertEqual(self.j.read(), state)
+
+    def test_reject_incomplete_import(self):
+        with self.assertRaises(ValueError):
+            self.j.restore(self.plan, [("k", None)])
+        self.assertFalse(self.path.exists())
+
+    def test_snapshot_cannot_be_edited(self):
+        state = self.j.restore(self.plan, [("k", "B"), ("l", None)])
+        with self.assertRaises(TypeError):
+            state.answers["k"] = "A"
+
+    def test_validate_event_history(self):
+        import sqlite3
+        from contextlib import closing
+
+        self.j.restore(self.plan, [("k", "B"), ("l", None)])
+        with closing(sqlite3.connect(self.path)) as db:
+            for sql in (
+                "DELETE FROM history WHERE rev=1",
+                "UPDATE history SET event=replace(event,'edit','approve') WHERE rev=1",
+                "INSERT INTO history VALUES (4,'{}')",
+                "UPDATE history SET event='{}' WHERE rev=2",
+            ):
+                db.execute(sql)
+                db.commit()
+                with self.assertRaises(ValueError):
+                    self.j.read()
+                db.execute("DROP TABLE history")
+                self.j.restore(self.plan, [("k", "B"), ("l", None)])

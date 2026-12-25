@@ -763,3 +763,12 @@ th {
     flex-basis: 100%;
   }
 }
+@media (max-width: 510px) {
+  nav {
+    gap: 6px;
+  }
+  nav a {
+    font-size: clamp(10px, 2.95vw, 13px);
+    white-space: nowrap;
+  }
+}

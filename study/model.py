@@ -58,7 +58,7 @@ def distances(x, y):
     ).astype(np.int64)
 
 
-def panel(batch, within, reference, labels):
+def panel(batch, within, reference, labels, size=N):
     """Two pages of predictions. Only page one can supply ranking features."""
     rows = []
     for j, (g, dist) in enumerate(zip(batch, reference)):
@@ -69,10 +69,10 @@ def panel(batch, within, reference, labels):
         d = int(dist[index])
         margin = round(1_000_000 * (int(dist[other]) - d) / max(int(dist[other]), 1))
         row = dict(ink=g.ink, truth=g.label, pred=pred, rival=rival, d=d, margin=margin)
-        if j < N:
+        if j < size:
             x, y = zip(*[p for s in g.ink for p in s])
             support = sum(labels[np.argsort(dist, kind="stable")[:9]] == pred)
-            near = np.partition(within[j, :N], 1)[1]
+            near = np.partition(within[j, :size], 1)[1]
             m = margin / 1e6
             row["features"] = [
                 d,
@@ -87,14 +87,14 @@ def panel(batch, within, reference, labels):
                 d * m,
             ]
         else:
-            owner = int(within[j, :N].argmin())
+            owner = int(within[j, :size].argmin())
             gap = d - int(within[j, owner])
             row.update(
                 owner=owner,
                 gap=gap,
                 closer=[
                     int(i)
-                    for i in np.argsort(within[j, :N], kind="stable")
+                    for i in np.argsort(within[j, :size], kind="stable")
                     if within[j, i] < d
                 ],
             )
@@ -102,14 +102,14 @@ def panel(batch, within, reference, labels):
     return dict(
         writer=batch[0].writer.split("_")[-1],
         site=batch[0].writer.split("_")[1],
-        first=rows[:N],
-        second=rows[N:],
+        first=rows[:size],
+        second=rows[size:],
     )
 
 
 def gains(page):
     """Signed change per source item under a perfect review. For training or scoring only."""
-    net = [0] * N
+    net = [0] * len(page["first"])
     for target in page["second"]:
         if target["gap"] > 0:
             i = target["owner"]
@@ -166,7 +166,7 @@ def priorities(first, model):
     }
 
 
-def run(glyphs):
+def run(glyphs, *, size=N):
     groups = defaultdict(list)
     for g in glyphs:
         groups[g.writer].append(g)
@@ -175,19 +175,23 @@ def run(glyphs):
     if (
         len(train) != 40
         or len(test) != 20
-        or any(len(g) != 2 * N for g in groups.values())
+        or any(len(g) != 2 * size for g in groups.values())
     ):
         raise ValueError("Incomplete writer split")
     matrix = {w: np.stack([raster(g) for g in groups[w]]) for w in groups}
     gallery = np.vstack([matrix[w] for w in train])
-    tags = np.repeat(train, 2 * N)
+    tags = np.repeat(train, 2 * size)
     labels = np.array([g.label for w in train for g in groups[w]])
 
     def predict(writer):
         x = matrix[writer]
         keep = tags != writer
         return panel(
-            groups[writer], distances(x, x), distances(x, gallery[keep]), labels[keep]
+            groups[writer],
+            distances(x, x),
+            distances(x, gallery[keep]),
+            labels[keep],
+            size,
         )
 
     model = fit([predict(w) for w in train])
