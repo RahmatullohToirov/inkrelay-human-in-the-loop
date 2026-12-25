@@ -772,3 +772,13 @@ th {
     white-space: nowrap;
   }
 }
+@media (min-width: 791px) and (max-width: 920px) {
+  nav {
+    gap: 16px;
+  }
+}
+@media (max-width: 510px) {
+  nav a {
+    font-size: clamp(10px, 2.8vw, 13px);
+  }
+}

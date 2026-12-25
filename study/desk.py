@@ -7,6 +7,7 @@ import sqlite3
 
 from inkrelay import Conflict, Journal, Review, Task
 from .build import recorded
+from .digit_review import import_digits, report_digits
 from .corpus import ALPHABET, EXTRA
 from .shift import records, RANKS
 from .evaluate import effect, BUDGET
@@ -34,6 +35,8 @@ def plan(page, policy, budget, extended=False):
 
 
 def replay(data, journal):
+    if isinstance(data, dict) and data.get("schema") == "inkrelay/3":
+        return import_digits(data, journal)
     if not isinstance(data, dict) or data.get("schema") not in (
         "inkrelay/1",
         "inkrelay/2",
@@ -90,6 +93,8 @@ def compare_readings(page, first, final):
 
 
 def score(state, events=None):
+    if state.plan.name.startswith("digits/"):
+        return report_digits(state)
     state.result()
     extended = state.plan.name.startswith("transfer/")
     page = find(state.plan.name.split("/")[-2], extended)

@@ -81,3 +81,48 @@ The result includes the original and final page-two counts in `before` and `afte
 `journal.restore(plan, decisions)` takes a new `Review` and an ordered iterable of `(key, label)` pairs. Every selected key must occur at least once. Repeated keys record revisions. The method validates the stream and commits the plan, decisions and seal together in SQLite. A failed transaction leaves no partially imported history. An existing batch raises `Conflict`. Use `journal.read()` to resume a completed import.
 
 When loading a batch, the library checks consecutive revisions, valid actions and labels, selection membership and seal completeness. Snapshots expose a read-only mapping. These consistency checks assume a trusted local database.
+
+## Ask one question at a time
+
+`ActiveReview` handles a sequential nearest-neighbor classification problem. Supply one integer vector per candidate and the squared distance to the closest training example of each class, in label order. Keep vectors on a common scale. This API assumes squared Euclidean distance. It cannot directly consume arbitrary classifier probabilities.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from inkrelay import ActiveReview, Journal
+
+pool = [("a", [1], [9, 10]), ("b", [2], [8, 10]), ("c", [20], [6, 10])]
+agent = ActiveReview(["A", "B"], pool, budget=2, policy="adaptive")
+
+first = agent.next()
+assert first.key == "a"
+agent.answer(first, "A")
+second = agent.next()
+assert second.key == "c"  # The nearby item b became less ambiguous.
+agent.answer(second, "B")
+assert agent.next() is None
+
+decision = agent.predict([19], [7, 8])
+assert (decision.original, decision.prediction, decision.source) == ("A", "B", "c")
+
+with TemporaryDirectory() as folder:
+    journal = Journal(Path(folder) / "review.db")
+    snapshot = agent.seal(journal, name="example")
+    assert snapshot.sealed and snapshot.version == 3
+```
+
+An answer of `None` spends a slot without changing the gallery. A different label edits the suggestion. `query.margin` is the relative distance gap in millionths. The default `adaptive` rule recomputes priorities. `fixed` keeps the first order and `novelty` uses the largest initial distance. `ordered` takes a complete permutation of keys in `order`. Every rule updates its suggestions using earlier decisions.
+
+The active agent works in memory. Its `seal` method imports the completed query sequence into a fresh SQLite journal in one transaction. It records the suggestion at the moment of each review. If an application must resume before completion, keep the original inputs and the accepted key and label pairs. Recreate the agent and verify the returned key at every step. The static `Journal` workflow above persists each write as it arrives.
+
+## Replay a digit review
+
+Open [the digit desk](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html) or extract the offline download and open `digits.html`. You can undo the last decision before completing a batch. After eight reviews, download `digit-review.json` and run from the source checkout with a new database name.
+
+```sh
+python -m study.desk replay digits.sqlite digit-review.json
+python -m study.desk show digits.sqlite
+python -m study.desk events digits.sqlite
+```
+
+The `inkrelay/3` export contains the digit task, writer group, gallery, policy, budget and ordered pairs `[sample_key, response]`. Keys and digit responses are strings. An abstention is `null`. The importer independently chooses each next sample using preceding answers. It rejects a mismatched key before writing the journal. The output includes the original and new score, every changed target and the source review that last replaced its prediction. A changed answer can leave the next query unchanged. This consistency check cannot prove who made a decision.

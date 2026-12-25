@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inkrelay"
-version = "0.2.0"
+version = "0.3.0"
 description = "A persistent human review loop for classification agents"
 requires-python = ">=3.11"
 authors = [{name = "Rahmatulloh Toirov"}]

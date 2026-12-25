@@ -1,21 +1,41 @@
 # Inkrelay
 
-**When does confirming a correct answer cause a later mistake?**
+**If every answer changes what an agent knows, should it change what the agent asks next?**
 
-Writer W33 drew a zero. The agent got it right, and the simulated reviewer confirmed it. On the next page, that zero was the closest match for an `Ü`. Keeping the confirmation turned a correct prediction into an error.
+Inkrelay is a Python framework for human review of classification decisions. It lets an agent ask one question at a time, learn from confirmations and edits, and explain which review changed a later prediction. Three studies use **22,632 handwriting samples** from [two public collections](data/README.md).
 
-[**Toggle the review**](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/transfer.html#trace/transferred/all/W33/37) · [Try a two-pass review](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/transfer.html#read/W14/transferred) · [Review eight letters](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/) · [Python API](GUIDE.md) · [Downloads](https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop/releases/latest)
+[**Try adaptive digit review**](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html) · [Compare policies](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html#results) · [Python API](GUIDE.md) · [Digit features](data/digit-paths.tsv) · [Offline downloads](https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop/releases/latest)
 
-[![Two real handwriting samples from W33. Toggle a confirmed zero to see why it changes a later Ü.](docs/transfer-preview.png)](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/transfer.html#trace/transferred/all/W33/37)
+[![The digit agent suggests 5. A reviewer can enter 9, accept the suggestion or skip the sample.](docs/digits-preview.png)](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html#desk/D01/uji/adaptive)
 
-Inkrelay is a Python framework for classification agents that pause for human review. Rank proposals, ask a reviewer to confirm, edit or abstain, then trace each change in later predictions to the review that caused it. The library works with your classifier. The two handwriting studies use all **11,640 pen traces from 60 writers** in [UJI Pen Characters v2](data/README.md).
+## A different queue can lead to a similar score
+
+Start with 800 examples from UJI. On a separate collection of handwritten digits, the agent read **2,551 of 2,798** evaluation samples correctly. Give it eight simulated reviews in each of 14 test groups and let it choose its next question after every answer. It reached **2,716** correct. A fixed queue reached **2,718**.
+
+The two rules selected different sets for 12 groups. Their score difference was small and uncertain. Changing which samples could be reviewed reversed the ordering in four additional checks. [See all five candidate batches](DIGITS.md#candidate-batch-sensitivity).
+
+| How the agent chose reviews | Errors fixed | Correct readings lost | Net gain |
+|---|---:|---:|---:|
+| Adaptive uncertainty | 166 | 1 | +165 |
+| Fixed uncertainty | 168 | 1 | +167 |
+| Most unfamiliar first | 131 | 1 | +130 |
+| Random, mean of 32 orders | 55.91 | 1.44 | +54.47 |
+
+These results use the reference digit as feedback. When the agent accepted every suggestion unchecked, adaptive review spoiled 54 correct readings. [Switch the feedback rule](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html#results) to see both effects.
+
+## Three studies
 
 | Question | Samples | Explore | Evidence |
 | --- | ---: | --- | --- |
+| Does the queue need to change after every answer? | 10,992 Pen Digits samples | [Adaptive desk](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html) | [Digit study](DIGITS.md) |
 | Can a correct confirmation help later? | 6,240 ASCII letters | [Review desk](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/) | [Letter study](METHODS.md) |
 | Does the review policy transfer to new characters? | 5,400 digits, accented letters and marks | [Transfer lab](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/transfer.html#results) | [Follow-up study](TRANSFER.md) |
 
+The digit study also reuses 800 UJI training examples already counted in the transfer study. The sample total counts each source record once.
+
 ## Immediate fixes and later gains can disagree
+
+Writer W33 drew a zero. The agent got it right, and the simulated reviewer confirmed it. On the next page, that zero was the closest match for an `Ü`. Keeping the confirmation turned a correct prediction into an error. [Toggle that review](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/transfer.html#trace/transferred/all/W33/37) or [read a queue before seeing hints](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/transfer.html#read/W14/transferred).
 
 On 45 new classes, a policy trained to choose reviews for ordinary letters corrected 100 errors on page one. Refitting the policy for those new classes corrected 118. On page two, the original policy gained 25 correct readings and the refitted one gained 23. That two-character gap is inconclusive, with a paired 95% interval of −0.35 to +0.55 characters per writer.
 
@@ -39,11 +59,13 @@ The learned policy beat uncertainty on five writers, tied on nine and lost on si
 
 ## Try it locally
 
-Open [docs/index.html](docs/index.html) from an extracted checkout. All scripts, handwriting and fonts are local. Select a writer, replay the strokes, then confirm, replace or skip each letter. The final sheet links each changed prediction to the exact first-page example that changed it.
+Extract the [offline desk](https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop/releases/latest/download/inkrelay-desk.zip) or clone the repository. Open `digits.html` for adaptive review, `transfer.html` for two passes, or `index.html` for letters. In the repository these files are under `docs/`. All scripts, handwriting and fonts are local. Select a writer, replay the strokes, then confirm, replace or skip each letter. The final sheet links each changed prediction to the exact first-page example that changed it.
 
 In the [two-pass exercise](docs/transfer.html), first read eight characters yourself. Then see what the agent suggested and compare your final choices. You can [replay both passes in Python](GUIDE.md#replay-a-two-pass-review).
 
-For a terminal review, run Python 3.11 or 3.13 from the repository root. The terminal and scoring tools use only the standard library.
+For digit reviews, [replay the exported sequence](GUIDE.md#replay-a-digit-review) and verify every query and decision.
+
+For a terminal letter review, run Python 3.11 or 3.13 from the repository root. The terminal and scoring tools use only the standard library.
 
 ```sh
 git clone https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop.git
@@ -65,22 +87,24 @@ The browser stores progress in the current tab where session storage is availabl
 
 ```mermaid
 flowchart LR
-    A[Classifier] --> B[Rank page one]
-    B --> C[Select eight]
+    A[Classifier] --> B[Rank candidates]
+    B --> C[Request a review]
     C --> D{Reviewer}
     D -->|Confirm or edit| E[Reviewed labels]
     D -->|Abstain| F[No example]
-    E --> G[Seal batch]
-    F --> G
-    G --> H[Compare page two matches]
-    A --> I[Frozen page two prediction]
+    E --> K{Budget left?}
+    F --> K
+    K -->|Yes| B
+    K -->|No| G[Seal batch]
+    G --> H[Compare evaluation matches]
+    A --> I[Frozen prediction]
     I --> H
     H --> J[Trace each change]
 ```
 
-The [Python package](inkrelay/) accepts your classifier through a callback. A SQLite journal stores the ranked batch and each revision. A stale write fails, an exact retry is safe, and the agent cannot use an unfinished batch through its transfer API. [Run a minimal example](GUIDE.md#use-another-classifier).
+Use [ActiveReview](GUIDE.md#ask-one-question-at-a-time) for sequential nearest-neighbor decisions or [Agent](GUIDE.md#use-another-classifier) for a fixed batch from a classifier callback. A SQLite journal stores the ranked batch and each revision. A stale write fails, an exact retry is safe, and the agent cannot use an unfinished batch through its transfer API. [Run a minimal example](GUIDE.md#use-another-classifier).
 
-## Reproduce the study
+## Reproduce all three studies
 
 ```sh
 python -S -m study.build --score-only
@@ -89,14 +113,16 @@ python -m unittest discover -s tests
 python -W error -m study.build
 ```
 
-The first command recomputes outcomes from recorded predictions. The last verifies the original archive, processes 11,640 samples, trains two policies using 40 leave-one-writer-out folds each and compares every generated table, prediction and browser data file byte for byte. Use `--output fresh/run` with a new path to retain a separate copy. [Browser tests and CI](CONTRIBUTING.md).
+The first command recomputes outcomes from recorded predictions. The last checks both sources, processes 22,632 samples and refits the review policies and digit galleries. It compares the generated tables, predictions and browser data files byte for byte. Use `--output fresh/run` with a new path to retain a separate copy. [Browser tests and CI](CONTRIBUTING.md).
+
+For an independent check, run `python examples/reproduce_digits.py`. This [standalone NumPy example](examples/reproduce_digits.py) reads only the portable feature table. It reconstructs both galleries, chooses the review sequences and checks the four final scores. The [digit download](https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop/releases/latest/download/inkrelay-digits.zip) contains the example and data.
 
 ## Scope and next experiments
 
-These are **simulated reviews of real pen trajectories**. The two pages are batches of isolated characters, each containing one example per class in that task. The target records the requested letter. Review difficulty, time, fatigue and anchoring are unmeasured. The classifier is deliberately simple, and results on these writers do not establish a benefit on documents or other alphabets.
+These are **simulated reviews of real pen trajectories**. The UJI studies use paired writing sessions. The Pen Digits study uses constructed batches with groups inferred from source comments. They do not represent documented time intervals. Targets record the requested characters. Review difficulty, time, fatigue and anchoring are unmeasured. The classifier is deliberately simple, and results on these writers do not establish a benefit on documents or other alphabets.
 
 A next study could compare seeing the agent’s proposal before versus after making an independent reading, with consenting reviewers, a time budget and new writers. The current two-pass exercise always shows hints second, so it cannot distinguish the effects of suggestions and repeated viewing.
 
 ## Credit
 
-Code under [MIT](LICENSE). Handwriting adapted from [UJI Pen Characters v2](https://doi.org/10.24432/C5FG8S), Prat, Castro, Llorens, Marzal and Vilar (2008), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [data transformations](data/README.md) and [font licenses](docs/fonts/). Cite the software and source dataset separately using [CITATION.cff](CITATION.cff).
+Code under [MIT](LICENSE). Handwriting adapted from [Pen-Based Recognition of Handwritten Digits](https://doi.org/10.24432/C5MG6K), Alpaydin and Alimoglu (1996), and [UJI Pen Characters v2](https://doi.org/10.24432/C5FG8S), Prat, Castro, Llorens, Marzal and Vilar (2008), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [data transformations](data/README.md) and [font licenses](docs/fonts/). Cite the software and source datasets separately using [CITATION.cff](CITATION.cff).

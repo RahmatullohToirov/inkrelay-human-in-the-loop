@@ -1,8 +1,8 @@
 cff-version: 1.2.0
-message: "Please cite Inkrelay and the UJI Pen Characters dataset separately."
+message: "Please cite Inkrelay and the source datasets separately."
 title: "Inkrelay: Human review and feedback transfer across handwriting sessions"
 type: software
-version: 0.2.0
+version: 0.3.0
 date-released: '2026-12-25'
 authors:
   - family-names: Toirov
@@ -31,3 +31,12 @@ references:
         given-names: A.
       - family-names: Vilar
         given-names: J.
+  - type: data
+    title: Pen-Based Recognition of Handwritten Digits
+    year: 1996
+    doi: 10.24432/C5MG6K
+    authors:
+      - family-names: Alpaydin
+        given-names: E.
+      - family-names: Alimoglu
+        given-names: F.

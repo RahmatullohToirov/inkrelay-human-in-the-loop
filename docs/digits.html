@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Inkrelay · Adaptive digit review</title>
+    <meta
+      name="description"
+      content="Choose eight digit readings. The agent uses each answer to choose what to ask next. Compare two handwriting datasets and see which predictions change."
+    />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="digits.css" />
+    <script defer src="digits-data.js"></script>
+    <script defer src="ink.js"></script>
+    <script defer src="digits.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar wrap">
+        <a href="index.html" class="brand"
+          ><img src="mark.svg" width="44" height="44" alt="" />Inkrelay</a
+        >
+        <nav aria-label="Sections">
+          <a href="index.html#desk">Review desk</a><a href="index.html#study">Study results</a
+          ><a href="transfer.html">Transfer lab</a
+          ><a href="#desk" aria-current="page">Digits</a><a href="index.html#method">Method</a>
+        </nav>
+        <a href="https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop" class="repo"
+          >GitHub <span aria-hidden="true">↗</span></a
+        >
+      </div>
+    </header>
+    <main class="wrap">
+      <noscript>Enable JavaScript to review the digit samples.</noscript>
+      <section id="desk">
+        <div class="intro">
+          <div>
+            <h1>What to ask <em>next?</em></h1>
+            <p>Read eight digits. Each answer can change the agent’s next question.</p>
+          </div>
+          <a href="#results" class="outline">Compare the policies ↓</a>
+        </div>
+        <div class="selectors">
+          <label>Test group<select id="writer"></select></label>
+          <label
+            >Reference gallery<select id="gallery">
+              <option value="uji">UJI · 800 digits</option>
+              <option value="pen">Pen Digits · 7,494</option>
+            </select></label
+          >
+          <label
+            >Selection rule<select id="policy">
+              <option value="adaptive">Adaptive</option>
+              <option value="fixed">Fixed order</option>
+              <option value="novelty">Novelty</option>
+            </select></label
+          >
+          <span class="tip" id="saveState" role="status"></span>
+        </div>
+        <div id="review">
+          <div class="grid">
+            <div class="left">
+              <div id="paper">
+                <div class="bound">
+                  <span class="mono" id="label"></span><span id="step"></span>
+                </div>
+                <div id="glyph" role="img" aria-label="Handwritten digit"></div>
+                <div id="trail" aria-label="Recent decisions"></div>
+              </div>
+            </div>
+            <div class="panel">
+              <span class="mono" id="asked">Your reading</span>
+              <h2 id="question">Which digit is this?</h2>
+              <div id="pad" role="group" aria-label="Digit pad"></div>
+              <button class="primary" id="accept"></button>
+              <div class="smallrow">
+                <button class="link" id="back">← Undo last</button
+                ><button class="link" id="skip">Can’t tell</button>
+              </div>
+              <p id="reason" aria-live="polite"></p>
+            </div>
+          </div>
+          <p class="tip">
+            Type a digit or choose it above. Skipping spends one review. No responses are
+            uploaded.
+          </p>
+        </div>
+        <div id="out" class="panel" hidden></div>
+      </section>
+      <section id="results">
+        <div class="intro">
+          <div>
+            <h2>Does changing the queue help?</h2>
+            <p>Simulated feedback · 14 test groups · 2,798 evaluation digits</p>
+          </div>
+          <a
+            href="https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop/blob/main/DIGITS.md"
+            >Study protocol ↗</a
+          >
+        </div>
+        <div class="grid panel">
+          <div class="left">
+            <div class="switch" role="group" aria-label="Feedback">
+              <button id="ideal" aria-pressed="true">Reference answers</button
+              ><button id="unchecked" aria-pressed="false">Accept every guess</button>
+            </div>
+            <div id="plot"></div>
+            <label class="range"
+              >Reviews per group <output id="amount" for="budget">8</output
+              ><input type="range" id="budget" min="0" max="50" value="8"
+            /></label>
+          </div>
+          <div class="left">
+            <p id="base"></p>
+            <div id="stats" aria-live="polite"></div>
+            <p>
+              Net change counts fixes minus regressions. Random averages 32 permutations. The
+              dashed line shows the fixed order.
+            </p>
+            <button class="link" id="swap"></button>
+          </div>
+        </div>
+        <div class="findings">
+          <div>
+            <h3>Different questions, close scores</h3>
+            <p>
+              With UJI examples, adaptive review changed the selected set for 12 of 14 groups.
+              It gained 165 correct readings at eight reference answers per group. The original
+              fixed order gained 167. The paired interval includes zero.
+            </p>
+          </div>
+          <div>
+            <h3>What if the pool changes?</h3>
+            <p>
+              The other four candidate batches favored adaptive review. These checks reuse
+              writers and evaluation samples. They are sensitivity checks on the first
+              comparison.
+            </p>
+          </div>
+        </div>
+        <div class="scroll"><table id="poolcheck"></table></div>
+        <p class="tip">
+          Both galleries use the same test samples. The source and the number of training
+          examples change together. Test groups and sample IDs are inferred from raw comments.
+          Batches do not represent separate writing sessions.
+        </p>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>Inkrelay &nbsp; / &nbsp; Adaptive digit review</span
+      ><span
+        >Ink adapted from
+        <a href="https://doi.org/10.24432/C5MG6K">Alpaydin &amp; Alimoglu</a> · Gallery
+        includes <a href="https://doi.org/10.24432/C5FG8S">Prat et al.</a> ·
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span
+      >
+    </footer>
+  </body>
+</html>

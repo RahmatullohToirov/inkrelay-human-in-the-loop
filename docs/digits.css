@@ -1,0 +1,285 @@
+.selectors,
+.bound,
+.switch,
+#trail,
+.findings,
+.readings {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.selectors {
+  margin: 0 0 24px;
+}
+.selectors label {
+  min-width: 125px;
+}
+#saveState {
+  margin: 0 0 0 auto;
+}
+.panel,
+#paper {
+  background: var(--paper);
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+  padding: 30px;
+  min-width: 0;
+}
+.grid {
+  grid-template-columns: 1.25fr 1fr;
+  gap: 25px;
+}
+#paper {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-color: #fffefa;
+  background-image: radial-gradient(#d9ddec 1px, transparent 1px);
+  background-size: 17px 17px;
+}
+.bound {
+  justify-content: space-between;
+  font-size: 14px;
+}
+#glyph {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+#glyph svg {
+  height: 232px;
+  width: 95%;
+  color: #1947b8;
+}
+#trail,
+.readings {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 7px;
+}
+#trail div,
+.readings button {
+  height: 67px;
+  background: #f8f7f1;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--grey);
+}
+#trail .current,
+.readings button[aria-pressed="true"] {
+  color: var(--blue);
+  background: #e7edff;
+  border-color: var(--blue);
+}
+#trail svg,
+.readings svg {
+  height: 38px;
+  width: 100%;
+  color: var(--blue);
+}
+.panel h2 {
+  margin: 14px 0 22px;
+}
+#pad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin: 20px 0;
+}
+#pad button {
+  padding: 0;
+  min-height: 55px;
+  font: 570 29px var(--serif);
+  padding-top: 6px;
+}
+#pad button:hover {
+  background: var(--blue);
+  color: white;
+}
+.smallrow {
+  margin: 7px 0 13px;
+}
+#reason {
+  font-size: 14px;
+  min-height: 55px;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#results {
+  margin-top: 38px;
+  border-top: 1px solid var(--rule);
+}
+#results .intro {
+  align-items: center;
+}
+#results .panel p,
+.findings p {
+  font-size: 14px;
+}
+#stats {
+  margin: 10px 0 18px;
+}
+#stats td,
+#stats th,
+#poolcheck td,
+#poolcheck th {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#stats td:first-child,
+#stats th:first-child,
+#poolcheck td:first-child,
+#poolcheck th:first-child {
+  text-align: left;
+}
+#swap {
+  margin-top: 15px;
+}
+.switch {
+  gap: 6px;
+}
+.switch button {
+  flex: 1;
+  padding: 6px;
+  font-size: 13px;
+}
+.switch [aria-pressed="true"] {
+  background: #e9efff;
+  color: var(--blue);
+  border-color: var(--blue);
+}
+#plot svg {
+  margin-top: 12px;
+}
+.findings {
+  gap: 5%;
+  margin: 8px 0 25px;
+  align-items: flex-start;
+}
+.findings div {
+  flex: 1;
+}
+h3 {
+  margin-bottom: 14px;
+}
+.readings button {
+  padding: 4px;
+}
+.readings button:hover {
+  border-color: var(--blue);
+}
+#effects {
+  margin-top: 18px;
+}
+#out .actions {
+  margin-top: 15px;
+}
+@media (max-width: 980px) {
+  .grid {
+    grid-template-columns: 1.05fr 1fr;
+    gap: 14px;
+  }
+  .panel,
+  #paper {
+    padding: 18px;
+  }
+  #trail {
+    gap: 4px;
+  }
+  #trail div {
+    height: 58px;
+  }
+}
+@media (max-width: 790px) {
+  .grid {
+    grid-template-columns: 100%;
+  }
+  #saveState {
+    display: none;
+  }
+  #glyph svg {
+    height: 145px;
+  }
+  .selectors {
+    gap: 9px;
+  }
+  .selectors label {
+    min-width: 0;
+    font-size: 12px;
+  }
+  .selectors select {
+    font-size: 12px;
+    min-height: 38px;
+    padding: 0 5px;
+  }
+  .findings {
+    display: block;
+  }
+  #results .intro a {
+    display: block;
+    margin-top: 8px;
+  }
+  #trail div {
+    height: 40px;
+  }
+  #trail svg {
+    height: 22px;
+  }
+  #paper {
+    gap: 10px;
+  }
+  #pad button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 510px) {
+  .intro {
+    padding-top: 20px;
+  }
+  .selectors {
+    display: grid;
+    grid-template-columns: 0.8fr 1.35fr 1fr;
+    margin-bottom: 16px;
+  }
+  .selectors label {
+    font-size: 11px;
+  }
+  .selectors select {
+    font-size: 11px;
+  }
+  #glyph svg {
+    height: 114px;
+  }
+  .panel,
+  #paper {
+    padding: 14px;
+  }
+  #pad {
+    margin: 10px 0;
+  }
+  #asked {
+    display: none;
+  }
+  .panel h2 {
+    font-size: 28px;
+    margin: 4px 0 12px;
+  }
+  #trail div {
+    font-size: 11px;
+  }
+  .readings {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #stats td,
+  #stats th {
+    font-size: 13px;
+  }
+}

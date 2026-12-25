@@ -11,9 +11,10 @@ python -m pip install -r requirements-study.txt ruff==0.14.10 playwright==1.50.0
 python -m playwright install chromium --only-shell
 python -m unittest discover -s tests
 python -m study.build
+python examples/reproduce_digits.py
 python tests/browser.py
-ruff check inkrelay study tests
-ruff format --check inkrelay study tests
+ruff check inkrelay study tests examples
+ruff format --check inkrelay study tests examples
 ```
 
 Use `python -m study.build --output fresh/run` with a new destination to inspect differences. Edit source code and regenerate related artifacts together. Include provenance and redistribution terms for additional data.

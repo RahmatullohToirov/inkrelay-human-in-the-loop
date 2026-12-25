@@ -211,6 +211,85 @@ def check(browser, url, width, capture):
     at("#policy").select_option("margin")
     tab.wait_for_function("location.hash === '#read/W14/margin'")
     assert not at("#hint").inner_text()
+    at('nav a[href="digits.html"]').click(timeout=40000)
+    at("#glyph svg").wait_for(timeout=40000)
+    tab.evaluate("document.fonts.ready")
+    fits()
+    if width == 1280:
+        if capture:
+            tab.screenshot(
+                path=str(capture.with_name("digits-preview.png")),
+                clip={"x": 0, "y": 0, "width": 1280, "height": 894},
+            )
+        data = ROOT / "results/digits"
+        expected = [
+            json.loads(s) for s in (data / "queries.jsonl").read_bytes().splitlines()
+        ]
+        actual = tab.evaluate("""() => {
+            const records=[];
+            for(const gallery of galleries) for(const p of penData.pages){
+              for(const feedback of ["reference","unchecked"]) for(const policy of policies){
+                const history=[],queries=[];
+                for(let i=0;i<8;i++){
+                  const q=ask(p.pool,gallery,policy,history);
+                  queries.push({key:String(q.row.sample),prediction:q.prediction,rival:q.rival,margin:q.margin,distance:q.d});
+                  history.push([q.row,feedback==="reference"?q.row.truth:q.prediction]);
+                }
+                const r=score(p,gallery,history);
+                records.push({writer:p.writer,gallery,policy,feedback,queries,net:r.after-r.before});
+              }
+            }
+            return records;
+        }""")
+        with (data / "by-writer.tsv").open(encoding="utf-8") as fp:
+            totals = [
+                float(r["net"])
+                for r in csv.DictReader(fp, delimiter="\t")
+                if r["policy"] != "random"
+            ]
+        assert len(actual) == len(expected) == len(totals) == 168
+        for a, e, n in zip(actual, expected, totals, strict=True):
+            assert a.pop("net") == n and a == e, (a, e, n)
+    assert "5" in at("#accept").inner_text()
+    at("#skip").click()
+    at("#back").click()
+    tab.keyboard.press("9")
+    at("#accept").click()
+    tab.reload()
+    assert at("#step").inner_text() == "3 / 8"
+    for digit in "711124":
+        at("#pad button").nth(int(digit)).click()
+    assert "152 → 196" in at("#out h2").inner_text()
+    assert at("#effects tbody tr").count() >= 44
+    fits()
+    at(".readings button").first.click()
+    assert at(".readings button").first.get_attribute("aria-pressed") == "true"
+    with tab.expect_download() as download:
+        at("#export").click()
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "digit-review.json"
+        download.value.save_as(path)
+        db = str(path.with_suffix(".db"))
+        result = json.loads(
+            subprocess.check_output(cmd + ["replay", db, str(path)], cwd=ROOT)
+        )
+        assert result["matched"] == 8 and result["after"] == 196
+    at("#reset").click()
+    at("#policy").select_option("novelty")
+    at("#writer").select_option("D12")
+    tab.reload()
+    assert at("#writer").input_value() == "D12"
+    assert at("#policy").input_value() == "novelty"
+    assert at("#stats td").nth(3).inner_text() == "+165"
+    at("#unchecked").click()
+    assert at("#stats td").nth(3).inner_text() == "+39"
+    at("#swap").click()
+    assert at("#stats td").nth(3).inner_text() == "-12"
+    at("#ideal").click()
+    assert at("#stats td").nth(3).inner_text() == "+16"
+    at("#budget").press("Home")
+    assert at("#stats td").nth(3).inner_text() == "0"
+    fits()
     assert not errors, errors
     tab.close()
     print("Passed", width)

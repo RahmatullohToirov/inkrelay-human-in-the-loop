@@ -1,0 +1,30 @@
+{
+  "uji": {
+    "baseline": 2551,
+    "targets": 2798,
+    "paired": {
+      "mean": -0.14285714285714285,
+      "low": -0.7142857142857143,
+      "high": 0.5,
+      "wins": 1,
+      "ties": 10,
+      "losses": 3
+    },
+    "different_sets": 12,
+    "shared": 84
+  },
+  "pen": {
+    "baseline": 2747,
+    "targets": 2798,
+    "paired": {
+      "mean": -0.07142857142857142,
+      "low": -0.21428571428571427,
+      "high": 0.0,
+      "wins": 0,
+      "ties": 13,
+      "losses": 1
+    },
+    "different_sets": 8,
+    "shared": 101
+  }
+}

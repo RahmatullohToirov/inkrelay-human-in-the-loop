@@ -4,6 +4,8 @@ import argparse
 from itertools import chain
 import json
 from pathlib import Path
+from .digits import outputs as digit_outputs, recorded_digits
+from .pen import fit_digits, digit_paths
 from .formats import compact, tsv
 from .corpus import ROOT, parse
 from .evaluate import summarize
@@ -41,6 +43,7 @@ def main():
     args = parser.parse_args()
     if args.score_only:
         frozen()
+        digit_pages = recorded_digits()
         shifted = json.loads((ROOT / FOLDER / "model.json").read_bytes()), records()
         model = json.loads((ROOT / "results/model.json").read_bytes())
         pages = recorded()
@@ -49,9 +52,18 @@ def main():
 
         model, pages = run(parse())
         shifted = fit_and_rank()
+        digit_pages = fit_digits()
+    paths = (
+        [] if args.score_only else [("data/digit-paths.tsv", tsv(list(digit_paths())))]
+    )
     if args.output:
         args.output.mkdir(parents=True, exist_ok=False)
-    for name, text in chain(outputs(model, pages), shift_outputs(*shifted)):
+    for name, text in chain(
+        outputs(model, pages),
+        shift_outputs(*shifted),
+        digit_outputs(digit_pages),
+        paths,
+    ):
         raw = text.encode("utf-8")
         dest = (args.output or ROOT) / name
         if args.output:

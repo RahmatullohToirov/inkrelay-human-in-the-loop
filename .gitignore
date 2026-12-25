@@ -12,3 +12,4 @@ build/
 dist/
 review.json
 two-pass.json
+digit-review.json

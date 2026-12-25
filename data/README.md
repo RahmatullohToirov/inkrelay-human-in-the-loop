@@ -26,3 +26,18 @@ E. Alpaydin and F. Alimoglu (1996), [Pen-Based Recognition of Handwritten Digits
 `pendigits.zip` contains the two original UNIPEN text files, decompressed and repacked for cross-platform Python replay. No records were removed. The optional conversion checks all 10,992 raw labels in row order against the normalized tables in the [original archive](https://archive.ics.uci.edu/static/public/81/pen+based+recognition+of+handwritten+digits.zip). Run `python -m study.repack downloaded.zip new.zip` with gzip available. The [conversion script](../study/repack.py) records SHA-256 digests for the upstream zip and both decompressed streams. Normal replay uses the included zip and requires neither network access nor gzip.
 
 The official training and test files contain 7,494 and 3,498 samples respectively. Writer-independent evaluation is the intended use of the test file. Group and sample IDs are inferred from the comments. Group numbers restart within each split. Test groups are prefixed D to distinguish them from the UJI writers. See the [digit protocol](../DIGITS.md) for limits. The explorer renders adapted pen coordinates with a flipped vertical axis. It preserves stroke boundaries and shows no timing. The original and adapted data retain CC BY 4.0 attribution.
+
+## Ready-to-use digit features
+
+[`digit-paths.tsv`](digit-paths.tsv) contains 11,792 labeled rows. The first 800 are digit samples from the original UJI training group, already counted in the transfer study. The remaining 10,992 come from Pen Digits. Counting each source example once across all studies gives **22,632**. The converted table and images add no new handwriting.
+
+| Source | Role | Rows | Use |
+|---|---|---:|---|
+| UJI | gallery | 800 | Cross-collection reference examples |
+| Pen Digits | gallery | 7,494 | Within-collection reference examples |
+| Pen Digits | pool | 700 | Fifty candidates in each of 14 groups |
+| Pen Digits | target | 2,798 | Evaluation only |
+
+Use only the 32 coordinate columns, `x00, y00` through `x15, y15`, as model features. `label` is the digit, including zero. The group, sample, role and source fields are metadata. Never use them to predict a digit. Some sample numbers have highly correlated targets across groups. The UJI sample field is an ordinal in the filtered digit stream. Pen Digits uses the original comment number. Join on the triple `source, group, sample`. The table uses the primary candidate batch. See [feature construction and batch controls](../DIGITS.md).
+
+[Digit predictions](../results/digits/predictions.jsonl) contain the review pool and targets per group. Each object includes raw adapted strokes, the feature vector `x`, and two arrays of ten minimum squared distances in 0–9 order, `uji` and `pen`. The accompanying [query traces](../results/digits/queries.jsonl) list the first eight decisions for all nonrandom configurations. These are simulated responses. The interactive desk does not collect user decisions.

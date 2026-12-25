@@ -35,13 +35,15 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Refit and compare every generated file
         run: python -W error -m study.build
+      - name: Reproduce the digit comparison from the portable feature table
+        run: python -W error examples/reproduce_digits.py
       - name: Check package installation and style
         if: matrix.python == '3.11'
         run: |
           python -m pip install . ruff==0.14.10
-          python -I -c "from inkrelay import Agent, Journal, Match, Proposal"
-          ruff check inkrelay study tests
-          ruff format --check inkrelay study tests
+          python -I -c "from inkrelay import ActiveReview, Agent, Journal, Match, Proposal"
+          ruff check inkrelay study tests examples
+          ruff format --check inkrelay study tests examples
 
   browser:
     runs-on: ubuntu-24.04

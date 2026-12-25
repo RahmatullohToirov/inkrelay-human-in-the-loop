@@ -8,3 +8,6 @@ docs/fonts/** linguist-vendored=true
 results/* linguist-generated=true
 docs/transfer-data.js linguist-generated=true
 results/transfer/* linguist-generated=true
+docs/digits-data.js linguist-generated=true
+results/digits/* linguist-generated=true
+data/digit-paths.tsv linguist-generated=true

@@ -1,0 +1,11 @@
+offset	gallery	baseline	adaptive	fixed	difference	wins	ties	losses
+0	uji	2551	165	167	-2	1	10	3
+0	pen	2747	16	17	-1	0	13	1
+50	uji	2581	169	164	5	4	7	3
+50	pen	2746	25	26	-1	0	13	1
+100	uji	2575	178	169	9	6	6	2
+100	pen	2751	19	19	0	0	14	0
+150	uji	2581	172	167	5	4	7	3
+150	pen	2747	24	25	-1	0	13	1
+200	uji	2606	147	131	16	7	6	1
+200	pen	2755	24	20	4	1	13	0
