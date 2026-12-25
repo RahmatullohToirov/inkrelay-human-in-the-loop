@@ -1,16 +1,16 @@
-# Inkrelay
+# Inkrelay — Human-in-the-Loop Learning
 
-**If every answer changes what an agent knows, should it change what the agent asks next?**
+**Should an agent change its next question after every human review?**
 
-Inkrelay is a Python framework for human review of classification decisions. It lets an agent ask one question at a time, learn from confirmations and edits, and explain which review changed a later prediction. Three studies use **22,632 handwriting samples** from [two public collections](data/README.md).
+Inkrelay is a Python framework for reviewing classification decisions. An agent asks one question at a time, learns from confirmations and corrections, and traces each changed prediction back to the review that caused it. Three studies use **22,632 handwriting samples** from [two public collections](data/README.md).
 
 [**Try adaptive digit review**](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html) · [Compare policies](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html#results) · [Python API](GUIDE.md) · [Digit features](data/digit-paths.tsv) · [Offline downloads](https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop/releases/latest)
 
 [![The digit agent suggests 5. A reviewer can enter 9, accept the suggestion or skip the sample.](docs/digits-preview.png)](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html#desk/D01/uji/adaptive)
 
-## A different queue can lead to a similar score
+## How much did eight reviews per group help?
 
-Start with 800 examples from UJI. On a separate collection of handwritten digits, the agent read **2,551 of 2,798** evaluation samples correctly. Give it eight simulated reviews in each of 14 test groups and let it choose its next question after every answer. It reached **2,716** correct. A fixed queue reached **2,718**.
+A classifier trained on 800 UJI examples read **2,551 of 2,798** digits correctly on a separate collection. Each of 14 test groups received eight simulated reviews. Choosing the next question after each answer raised the total to **2,716** correct. Choosing all eight questions in advance reached **2,718**.
 
 The two rules selected different sets for 12 groups. Their score difference was small and uncertain. Changing which samples could be reviewed reversed the ordering in four additional checks. [See all five candidate batches](DIGITS.md#candidate-batch-sensitivity).
 

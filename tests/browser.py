@@ -23,6 +23,7 @@ def check(browser, url, width, capture):
     )
     tab.set_default_timeout(8000)
     tab.goto(url, timeout=40000)
+    assert "Inkrelay — Human-in-the-Loop Learning" in tab.title()
     tab.evaluate("document.fonts.ready")
     at = tab.locator
 

@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "Please cite Inkrelay and the source datasets separately."
-title: "Inkrelay: Human review and feedback transfer across handwriting sessions"
+title: "Inkrelay — Human-in-the-Loop Learning"
 type: software
 version: 0.4.0
 date-released: '2026-12-25'
@@ -10,6 +10,11 @@ authors:
 license: MIT
 repository-code: "https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop"
 url: "https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/"
+abstract: >-
+  Inkrelay studies human feedback in handwriting recognition. Three
+  experiments measure how review selection changes later predictions, how
+  feedback transfers across character sets and when an adaptive review queue
+  helps.
 keywords:
   - human-in-the-loop
   - handwriting recognition
