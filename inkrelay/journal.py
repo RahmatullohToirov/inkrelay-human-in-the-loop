@@ -108,7 +108,8 @@ class Journal:
 
     @contextmanager
     def _connection(self, create=False, write=False):
-        uri = self.path.resolve().as_uri() + ("?mode=rwc" if create else "?mode=rw")
+        mode = "rwc" if create else "rw" if write else "ro"
+        uri = self.path.resolve().as_uri() + "?mode=" + mode
         with closing(sqlite3.connect(uri, uri=True)) as db, db:
             db.execute("BEGIN IMMEDIATE" if create or write else "BEGIN")
             yield db
@@ -148,6 +149,10 @@ class Journal:
             raise ValueError("Missing journal plan")
         try:
             p = entries[0]
+            if set(p) != {"tasks", "labels", "budget", "name"} or not all(
+                isinstance(p[k], list) for k in ("tasks", "labels")
+            ):
+                raise ValueError("Malformed journal plan")
             plan = Review(
                 tuple(Task(**t) for t in p["tasks"]),
                 tuple(p["labels"]),

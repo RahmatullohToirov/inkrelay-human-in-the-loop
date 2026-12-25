@@ -174,6 +174,7 @@ class Records(unittest.TestCase):
             dest = Path(folder) / "test.db"
             for field, value in (
                 ("schema", "bad"),
+                ("task", "digits"),
                 ("budget", 9),
                 ("policy", "oracle"),
                 ("writer", "W01"),

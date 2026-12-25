@@ -236,7 +236,12 @@ def check(browser, url, width, capture):
                   history.push([q.row,feedback==="reference"?q.row.truth:q.prediction]);
                 }
                 const r=score(p,gallery,history);
-                records.push({writer:p.writer,gallery,policy,feedback,queries,net:r.after-r.before});
+                const steps=timeline(p,gallery,history).map(s=>({
+                  writer:p.writer,gallery,policy,feedback,step:String(s.step),key:s.key,
+                  prediction:s.prediction,answer:s.answer,changed:String(s.changes.length),
+                  fixes:String(s.fixes),losses:String(s.losses),correct:String(s.after)
+                }));
+                records.push({writer:p.writer,gallery,policy,feedback,queries,steps,net:r.after-r.before});
               }
             }
             return records;
@@ -247,6 +252,10 @@ def check(browser, url, width, capture):
                 for r in csv.DictReader(fp, delimiter="\t")
                 if r["policy"] != "random"
             ]
+        with (data / "steps.tsv").open(encoding="utf-8") as fp:
+            expected_steps = list(csv.DictReader(fp, delimiter="\t"))
+        steps = [step for case in actual for step in case.pop("steps")]
+        assert len(steps) == 1344 and steps == expected_steps
         assert len(actual) == len(expected) == len(totals) == 168
         for a, e, n in zip(actual, expected, totals, strict=True):
             assert a.pop("net") == n and a == e, (a, e, n)
@@ -256,6 +265,24 @@ def check(browser, url, width, capture):
     tab.keyboard.press("9")
     at("#accept").click()
     tab.reload()
+    assert at("#step").inner_text() == "3 / 8"
+    at("#example").click()
+    at("#return").wait_for()
+    assert "198 → 200" in at("#out h2").inner_text()
+    assert "198 → 195" in at("#impact").inner_text()
+    assert at("#effects .sample").all_inner_texts() == ["#103", "#135", "#193"]
+    assert at("#export").count() == 0
+    at("#final").click()
+    assert at("#effects tbody tr").count() == 0
+    at(".readings button").nth(2).click()
+    assert "195 → 200" in at("#impact").inner_text()
+    assert at("#effects tbody tr").count() == 5
+    at("#allSteps").click()
+    assert at("#effects tbody tr").count() == 2
+    fits()
+    at("#return").click()
+    at("#step").wait_for()
+    assert at("#writer").input_value() == "D01"
     assert at("#step").inner_text() == "3 / 8"
     for digit in "711124":
         at("#pad button").nth(int(digit)).click()
@@ -274,6 +301,17 @@ def check(browser, url, width, capture):
             subprocess.check_output(cmd + ["replay", db, str(path)], cwd=ROOT)
         )
         assert result["matched"] == 8 and result["after"] == 196
+        observed = tab.evaluate("""() => timeline(page,gallery,answers).map(s=>({
+            ...s,changes:s.changes.map(c=>({
+              target:c.r.sample,source:String(c.source),before:c.orig,after:c.after,
+              truth:c.r.truth,delta:Number(c.after===c.r.truth)-Number(c.orig===c.r.truth)
+            }))
+        }))""")
+        assert observed == result["steps"]
+    at("#undo").click()
+    assert at("#step").inner_text() == "8 / 8"
+    at("#skip").click()
+    assert "152 → 192" in at("#out h2").inner_text()
     at("#reset").click()
     at("#policy").select_option("novelty")
     at("#writer").select_option("D12")
@@ -281,15 +319,36 @@ def check(browser, url, width, capture):
     assert at("#writer").input_value() == "D12"
     assert at("#policy").input_value() == "novelty"
     assert at("#stats td").nth(3).inner_text() == "+165"
+    assert at("#poolcheck td").nth(3).inner_text() == "-2"
+    assert "UJI" in at("#poolTitle").inner_text()
     at("#unchecked").click()
     assert at("#stats td").nth(3).inner_text() == "+39"
     at("#swap").click()
     assert at("#stats td").nth(3).inner_text() == "-12"
+    assert "Pen Digits" in at("#poolTitle").inner_text()
+    assert at("#poolcheck td").nth(3).inner_text() == "-1"
+    assert at("#poolcheck td").last.inner_text() == "+4"
     at("#ideal").click()
     assert at("#stats td").nth(3).inner_text() == "+16"
     at("#budget").press("Home")
     assert at("#stats td").nth(3).inner_text() == "0"
     fits()
+    if width == 1280:
+        # Switching galleries or inspecting a worked example must work offline
+        # even when the browser refuses storage for a local file.
+        tab.add_init_script("""Object.defineProperty(window,"sessionStorage",{
+            get(){throw new Error("Storage disabled");}
+        })""")
+        tab.reload()
+        at("#skip").click()
+        at("#example").click()
+        at("#return").click()
+        at("#step").wait_for()
+        assert at("#step").inner_text() == "2 / 8"
+        at("#gallery").select_option("uji")
+        assert at("#step").inner_text() == "1 / 8"
+        at("#gallery").select_option("pen")
+        assert at("#step").inner_text() == "2 / 8"
     assert not errors, errors
     tab.close()
     print("Passed", width)

@@ -30,6 +30,21 @@ The Pen Digits gallery got 2,747 correct before feedback. Its much smaller remai
 
 [Explore the curves](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html#results) · [All budgets](results/digits/budgets.tsv) · [Per-group results](results/digits/by-writer.tsv) · [Decision traces](results/digits/queries.jsonl) · [Paired comparison](results/digits/summary.json)
 
+## Which changes last?
+
+The final comparison can hide a prediction that changed twice. In [D06 at the second review](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html#example/D06/uji/adaptive/2), sample 36 is a correctly predicted `2`. Adding it makes targets 103, 135 and 193 switch from `1` to `2`. At step three, sample 10 is a closer match for all three. Confirming that `1` restores them and fixes two other targets. Only the two new fixes appear in the final comparison.
+
+| Adaptive review with UJI examples | Wrong to right | Right to wrong | Net |
+|---|---:|---:|---:|
+| Reference labels, sum of individual steps | 170 | 5 | +165 |
+| Reference labels, original to final | 166 | 1 | +165 |
+| Unchecked suggestions, sum of individual steps | 102 | 63 | +39 |
+| Unchecked suggestions, original to final | 93 | 54 | +39 |
+
+The [step table](results/digits/steps.tsv) compares consecutive states, including reviews with no visible effect. Each row gives the group, gallery, policy, feedback, step number, sample key, prediction at query time, answer, number of changed labels, fixes, losses and running correct count. A change between two wrong labels counts only toward `changed`. A later review may become the closest match without changing the predicted label. The [final comparison](results/digits/by-writer.tsv) counts each target once relative to its initial prediction.
+
+These exploratory counts use the original pool and eight reviews. Each step may affect several targets, and the same target can contribute more than once. The evaluation labels enter only after the agent chooses the queries. The intermediate scores describe the classifier if the batch ended at that step. An application can keep those predictions private until the review is sealed.
+
 ## How the agent chooses
 
 [Pen Digits](https://archive.ics.uci.edu/dataset/81/pen+based+recognition+of+handwritten+digits) supplies raw tablet coordinates. The [data card](data/README.md) documents the conversion, licenses and exact contents. The original UNIPEN streams are packaged locally so that neither fitting nor replay downloads anything. While preparing the archive, all 10,992 requested digits in the raw records matched the labels in the supplied 8-point tables in file order. Those tables do not enter the comparison.

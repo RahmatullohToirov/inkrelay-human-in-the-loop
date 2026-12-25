@@ -1,28 +1,25 @@
 """Frozen letter ranking versus a refit for the disjoint 45-character task."""
 
-from hashlib import sha256
 import json
 from .formats import compact, tsv
-from .corpus import EXTRA, FAMILIES, ROOT, parse
+from .corpus import EXTRA, FAMILIES, parse
+from .recordings import predictions, load, model_text, verify
 from .noise import sweep
 from .evaluate import BUDGET, METRICS, summarize, values
 
-FROZEN = "19bbc75d35d59c3e26b7248ab7a787a95d91bbe5a748f5a3688059fd36ce5202"
 RANKS = ("transferred", "refitted", "margin", "novelty")
 FOLDER = "results/transfer"
 
 
 def frozen():
-    raw = (ROOT / "results/model.json").read_bytes()
-    if sha256(raw).hexdigest() != FROZEN:
-        raise ValueError("The fitted letter policy differs from v0.1.0")
-    return json.loads(raw)
+    return json.loads(load("results/model.json"))
 
 
-def fit_and_rank():
+def fit_and_rank(original):
     from .model import run, priorities
 
-    original = frozen()
+    # Apply the original v0.1.0 policy, even on a clean build from raw data.
+    verify("results/model.json", model_text(original).encode("utf-8"))
     model, pages = run(parse(alphabet=EXTRA), size=len(EXTRA))
     for p in pages:
         order = p["order"]
@@ -63,10 +60,7 @@ def families(pages):
 
 
 def records():
-    return [
-        json.loads(line)
-        for line in (ROOT / FOLDER / "predictions.jsonl").read_bytes().splitlines()
-    ]
+    return predictions(FOLDER)
 
 
 def shift_outputs(model, pages):
@@ -76,7 +70,7 @@ def shift_outputs(model, pages):
     breakdown = families(pages)
     noise = sweep(pages, RANKS)
     yield FOLDER + "/unchecked.tsv", tsv(noise)
-    yield FOLDER + "/model.json", json.dumps(model, indent=2) + "\n"
+    yield FOLDER + "/model.json", model_text(model)
     yield FOLDER + "/summary.json", json.dumps(summary, indent=2) + "\n"
     yield FOLDER + "/predictions.jsonl", "".join(compact(p) + "\n" for p in pages)
     yield FOLDER + "/by-writer.tsv", tsv(writers)

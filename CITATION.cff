@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Please cite Inkrelay and the source datasets separately."
 title: "Inkrelay: Human review and feedback transfer across handwriting sessions"
 type: software
-version: 0.3.0
+version: 0.4.0
 date-released: '2026-12-25'
 authors:
   - family-names: Toirov

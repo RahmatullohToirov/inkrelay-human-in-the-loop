@@ -43,6 +43,8 @@ def replay(data, journal):
     ):
         raise ValueError("Expected an Inkrelay decision export")
     extended = data["schema"] == "inkrelay/2"
+    if not extended and data.get("task", "letters") != "letters":
+        raise ValueError("Unknown letter study")
     if extended and (
         data.get("task") != "transfer"
         or data.get("budget") != BUDGET
@@ -92,12 +94,41 @@ def compare_readings(page, first, final):
     )
 
 
+def checked_page(spec, *, extended=False):
+    """A matching batch name alone cannot establish the queue or proposals."""
+    parts = spec.name.split("/")
+    if extended and parts[0] == "transfer":
+        parts = parts[1:]
+    if len(parts) != 2:
+        raise ValueError("Expected a study journal")
+    writer, policy = parts
+    page = find(writer, extended)
+    if extended and (policy not in RANKS or spec.budget != BUDGET):
+        raise ValueError("Invalid two-pass study")
+    if spec != plan(page, policy, spec.budget, extended):
+        raise Conflict("Journal does not match the study queue")
+    return page
+
+
+def check_passes(state, events):
+    keys = [t.key for t in state.plan.selected]
+    if state.version != 2 * BUDGET + 1 or list(state.answers) != keys:
+        raise Conflict("Expected two complete review passes")
+    if events is not None:
+        if [e.get("key") for e in events[1:-1]] != keys * 2 or any(
+            e["label"] != state.answers[e["key"]] for e in events[1 + BUDGET : -1]
+        ):
+            raise Conflict("Unexpected two-pass review order")
+
+
 def score(state, events=None):
     if state.plan.name.startswith("digits/"):
         return report_digits(state)
     state.result()
     extended = state.plan.name.startswith("transfer/")
-    page = find(state.plan.name.split("/")[-2], extended)
+    page = checked_page(state.plan, extended=extended)
+    if extended:
+        check_passes(state, events)
     answers = {int(i): v for i, v in state.answers.items()}
     changes = effect(page, answers)
     correct = sum(r["pred"] == r["truth"] for r in page["second"])
@@ -134,6 +165,7 @@ def show(state, journal):
     if state.sealed:
         print(json.dumps(score(state, journal.events()), indent=2))
         return
+    page = checked_page(state.plan)
     print(
         f"{state.plan.name}   revision {state.version}   pending {len(state.pending)}"
     )
@@ -141,7 +173,6 @@ def show(state, journal):
         print(f"Ready to seal at revision {state.version}")
         return
     item = state.pending[0]
-    page = find(state.plan.name.split("/")[0])
     preview(page["first"][int(item.key)]["ink"])
     print(f"Item {item.key}   suggested {item.prediction}")
     print(f"Use decide <database> {state.version} {item.key} <letter or ->")
@@ -169,6 +200,9 @@ def main():
     args = parser.parse_args()
     journal = Journal(args.database)
     try:
+        if args.command in ("decide", "seal"):
+            # Only interactive letter studies are editable through this CLI.
+            checked_page(journal.read().plan)
         match args.command:
             case "start":
                 state = journal.create(

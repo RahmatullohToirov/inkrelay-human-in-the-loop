@@ -1,6 +1,7 @@
 """Checks of the second collection and sequential feedback, including independent scoring."""
 
 from collections import Counter
+from dataclasses import replace
 import csv
 import json
 from pathlib import Path
@@ -42,6 +43,17 @@ class Protocol(unittest.TestCase):
         self.assertEqual(
             (result.original, result.prediction, result.source), ("A", "B", "c")
         )
+
+    def test_history_is_a_snapshot(self):
+        agent = self.make()
+        agent.answer(agent.next(), "A")
+        first = agent.history
+        self.assertIsInstance(first, tuple)
+        with self.assertRaises(Conflict):
+            agent.plan()
+        agent.answer(agent.next(), None)
+        self.assertEqual(len(first), 1)
+        self.assertEqual(len(agent.plan().tasks), 2)
 
     def test_fixed_selection_updates_hint(self):
         agent = self.make("fixed")
@@ -198,6 +210,60 @@ class DigitData(unittest.TestCase):
                 )
             self.assertIsNone(stream.next())
 
+    def test_steps_reconcile_with_all_nonrandom_budget_curves(self):
+        steps = rows("steps.tsv")
+        self.assertEqual(len(steps), 168 * 8)
+        self.assertEqual(
+            len(
+                {
+                    tuple(
+                        r[k]
+                        for k in ("gallery", "policy", "feedback", "writer", "step")
+                    )
+                    for r in steps
+                }
+            ),
+            len(steps),
+        )
+        net = Counter()
+        for row in steps:
+            g, k, m = (row[f] for f in ("gallery", "policy", "feedback"))
+            net[g, k, m, int(row["step"])] += int(row["correct"])
+            self.assertGreaterEqual(
+                int(row["changed"]), int(row["fixes"]) + int(row["losses"])
+            )
+        for r in rows("budgets.tsv"):
+            g, k, m, n = (r[f] for f in ("gallery", "policy", "feedback", "budget"))
+            if 1 <= int(n) <= 8 and k != "random":
+                self.assertEqual(
+                    net[g, k, m, int(n)],
+                    {"uji": 2551, "pen": 2747}[g] + int(float(r["net"])),
+                )
+
+    def test_intermediate_loss_and_recovery_do_not_inflate_final_score(self):
+        page = {
+            "writer": "example",
+            "pool": [
+                {"sample": 1, "x": [3]},
+                {"sample": 2, "x": [1]},
+                {"sample": 3, "x": [0]},
+            ],
+            "targets": [{"sample": 4, "x": [0], "uji": [16, 25], "truth": "0"}],
+        }
+        stream = ActiveReview(
+            "01",
+            [(str(t["sample"]), t["x"], [5, 10]) for t in page["pool"]],
+            budget=3,
+            policy="fixed",
+        )
+        for label in ("1", None, "0"):
+            stream.answer(stream.next(), label)
+        report = results_for(page, "uji", stream.history)
+        self.assertEqual(report["changes"], [])
+        self.assertEqual([r["after"] for r in report["steps"]], [0, 0, 1])
+        self.assertEqual([r["losses"] for r in report["steps"]], [1, 0, 0])
+        self.assertEqual([r["fixes"] for r in report["steps"]], [0, 0, 1])
+
     def test_independent_target_recount(self):
         lookup = {p["writer"]: p for p in self.pages}
         summary = {
@@ -281,6 +347,16 @@ class DigitData(unittest.TestCase):
                 for i, v in zip([44, 48, 40, 16, 10, 21, 41, 19], "94711124")
             ],
         )
+
+    def test_wrong_archived_rival_is_rejected(self):
+        with TemporaryDirectory() as folder:
+            state = replay(self.export(), Journal(Path(folder) / "digits.db"))
+            first, *rest = state.plan.tasks
+            wrong = replace(
+                state.plan, tasks=(replace(first, evidence="rival=0"), *rest)
+            )
+            with self.assertRaisesRegex(Conflict, "proposal"):
+                score(replace(state, plan=wrong))
 
     def test_digit_import_and_stale_branch(self):
         with TemporaryDirectory() as folder:

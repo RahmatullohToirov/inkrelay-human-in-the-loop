@@ -171,7 +171,39 @@ h3 {
   margin-bottom: 14px;
 }
 .readings button {
-  padding: 4px;
+  padding: 8px 4px;
+  height: auto;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.readings strong {
+  font-size: 16px;
+}
+.readings {
+  margin-top: 14px;
+}
+#impact,
+.sample {
+  color: var(--grey);
+  font-size: 14px;
+}
+#impact {
+  margin-top: 20px;
+}
+#scope .switch {
+  width: min(100%, 300px);
+}
+#scope .switch button {
+  min-height: 42px;
+}
+#poolTitle {
+  margin-top: 32px;
+}
+.findings h4 {
+  margin: 0 0 5px;
+}
+#out .actions {
+  gap: 12px;
 }
 .readings button:hover {
   border-color: var(--blue);

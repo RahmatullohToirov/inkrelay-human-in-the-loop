@@ -55,7 +55,7 @@ class ActiveReview:
         self.vectors = {}
         self.distances = {}
         self.base = {}
-        self.history = []
+        self._history = []
         self.policy = policy
         self.budget = budget
         width = None
@@ -90,19 +90,24 @@ class ActiveReview:
         else:
             raise ValueError("Unknown policy")
 
+    @property
+    def history(self):
+        """A read-only snapshot of the accepted queries and responses."""
+        return tuple(self._history)
+
     def next(self):
-        if len(self.history) == self.budget:
+        if len(self._history) == self.budget:
             return None
         if self.order is None:
             return min(self.remaining.values(), key=lambda q: q.margin)
-        return self.remaining[self.order[len(self.history)]]
+        return self.remaining[self.order[len(self._history)]]
 
     def answer(self, query, label):
         if query is None or query != self.next():
             raise Conflict("Expected the current query")
         if label is not None and label not in self.labels:
             raise ValueError("Unknown label")
-        self.history.append((query, label))
+        self._history.append((query, label))
         del self.remaining[query.key]
         if label is None:
             return
@@ -141,22 +146,26 @@ class ActiveReview:
         d = min(ds)
         original = winner = self.labels[ds.index(d)]
         source = None
-        for query, label in self.history:
+        for query, label in self._history:
             if label is not None:
                 candidate = squared(x, self.vectors[query.key])
                 if candidate < d:
                     d, winner, source = candidate, label, query.key
         return Decision(original, winner, d, source)
 
-    def seal(self, journal: Journal, *, name=""):
-        """Store the exact queries and their then-current suggestions atomically."""
+    def plan(self, *, name=""):
+        """Reconstruct the completed batch including the evidence seen at each step."""
         if self.next() is not None:
             raise Conflict("Review is incomplete")
         tasks = tuple(
             Task(q.key, q.prediction, f"rival={q.rival} margin_ppm={q.margin}")
-            for q, _ in self.history
+            for q, _ in self._history
         )
+        return Review(tasks, self.labels, self.budget, name)
+
+    def seal(self, journal: Journal, *, name=""):
+        """Store the exact queries and their then-current suggestions atomically."""
         return journal.restore(
-            Review(tasks, self.labels, self.budget, name),
-            ((q.key, v) for q, v in self.history),
+            self.plan(name=name),
+            ((q.key, v) for q, v in self._history),
         )

@@ -42,14 +42,16 @@ def import_digits(data, journal):
 def report_digits(state):
     state.result()
     _, writer, gallery, policy = state.plan.name.split("/")
-    if state.version != BUDGET + 1 or len(state.plan.tasks) != BUDGET:
+    if (
+        state.version != BUDGET + 1
+        or state.plan.budget != BUDGET
+        or len(state.plan.tasks) != BUDGET
+        or list(state.answers) != [t.key for t in state.plan.tasks]
+    ):
         raise Conflict("Unexpected digit history")
     pairs = [[t.key, state.answers[t.key]] for t in state.plan.tasks]
     page, agent = reconstruct(writer, gallery, policy, pairs)
-    if any(
-        t.prediction != q.prediction
-        for t, (q, _) in zip(state.plan.tasks, agent.history, strict=True)
-    ):
+    if state.plan != agent.plan(name=state.plan.name):
         raise Conflict("Archived proposal differs from replay")
     truth = {str(a["sample"]): a["truth"] for a in page["pool"]}
     result = results_for(page, gallery, agent.history)

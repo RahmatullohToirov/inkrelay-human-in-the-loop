@@ -186,6 +186,7 @@ class JournalTests(unittest.TestCase):
         self.j.restore(self.plan, [("k", "B"), ("l", None)])
         with closing(sqlite3.connect(self.path)) as db:
             for sql in (
+                """UPDATE history SET event=replace(event,'["A","B"]','"AB"') WHERE rev=0""",
                 "DELETE FROM history WHERE rev=1",
                 "UPDATE history SET event=replace(event,'edit','approve') WHERE rev=1",
                 "INSERT INTO history VALUES (4,'{}')",

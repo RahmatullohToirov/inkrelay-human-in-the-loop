@@ -34,7 +34,11 @@ jobs:
       - name: Exercise journals, writer splits, controls and transfer
         run: python -m unittest discover -s tests -v
       - name: Refit and compare every generated file
+        if: matrix.python != '3.11'
         run: python -W error -m study.build
+      - name: Rebuild in an empty directory with only code and two archives
+        if: matrix.python == '3.11'
+        run: python tests/from_archives.py
       - name: Reproduce the digit comparison from the portable feature table
         run: python -W error examples/reproduce_digits.py
       - name: Check package installation and style

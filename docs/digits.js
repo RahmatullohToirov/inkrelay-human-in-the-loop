@@ -8,6 +8,10 @@ const distance = (a, b) => a.x.reduce((sum, x, i) => sum + (x - b.x[i]) ** 2, 0)
 const validLabel = (s) => s === null || (typeof s === "string" && /^[0-9]$/.test(s));
 const labels = Array.from("0123456789");
 const base = (r, g) => String(r[g].indexOf(Math.min(...r[g])));
+const drafts = new Map();
+let example = false,
+  exampleStep = 0,
+  resume = "#desk/D06/uji/adaptive";
 let page,
   gallery,
   policy,
@@ -57,6 +61,11 @@ function ask(pool, g, rule, history) {
   }
   return rule === "adaptive" ? winner : describe(winner.row, g, history);
 }
+function change(r, orig, next) {
+  const effect =
+    next.prediction === r.truth ? "Fixed" : orig === r.truth ? "Broke" : "Still wrong";
+  return { r, orig, after: next.prediction, source: next.source, effect };
+}
 function score(p, g, history) {
   const changes = [];
   let before = 0,
@@ -66,11 +75,7 @@ function score(p, g, history) {
     const next = describe(r, g, history);
     before += Number(orig === r.truth);
     after += Number(next.prediction === r.truth);
-    if (orig !== next.prediction) {
-      const effect =
-        next.prediction === r.truth ? "Fixed" : orig === r.truth ? "Broke" : "Still wrong";
-      changes.push({ r, orig, after: next.prediction, source: next.source, effect });
-    }
+    if (orig !== next.prediction) changes.push(change(r, orig, next));
   }
   return { before, after, changes };
 }
@@ -95,6 +100,7 @@ function pairs() {
   return answers.map(([r, label]) => [String(r.sample), label]);
 }
 function save() {
+  drafts.set(key, pairs());
   try {
     sessionStorage.setItem(key, JSON.stringify(pairs()));
     $("saveState").textContent = "Saved in this tab";
@@ -102,18 +108,29 @@ function save() {
     $("saveState").textContent = "Storage unavailable. Finish before leaving.";
   }
 }
-function openDesk() {
+function openDesk(demo = false, step = 0) {
+  example = demo;
+  exampleStep = Number.isInteger(step) && step >= 1 && step <= 8 ? step : 0;
   page = penData.pages.find((p) => p.writer === $("writer").value);
   gallery = $("gallery").value;
   policy = $("policy").value;
   key = "inkrelay/3/" + page.writer + "/" + gallery + "/" + policy;
   answers = [];
-  try {
-    answers = restore(JSON.parse(sessionStorage.getItem(key)));
-  } catch {
-    /* Storage is optional. */
+  if (example) {
+    for (let i = 0; i < 8; i++) {
+      const q = ask(page.pool, gallery, policy, answers);
+      answers.push([q.row, q.row.truth]);
+    }
+    $("saveState").textContent = "Read-only example";
+  } else {
+    resume = "#desk/" + page.writer + "/" + gallery + "/" + policy;
+    try {
+      answers = restore(drafts.get(key) ?? JSON.parse(sessionStorage.getItem(key)));
+    } catch {
+      /* Storage is optional. */
+    }
+    $("saveState").textContent = answers.length ? "Restored in this tab" : "Local practice";
   }
-  $("saveState").textContent = answers.length ? "Restored in this tab" : "Local practice";
   render();
   plot();
 }
@@ -169,11 +186,14 @@ for (const ch of labels) {
 }
 $("accept").onclick = () => answer(pending.prediction);
 $("skip").onclick = () => answer(null);
-$("back").onclick = () => {
+function undo() {
+  if (example || !answers.length) return;
   answers.pop();
   save();
   render();
-};
+  $("accept").focus();
+}
+$("back").onclick = undo;
 window.addEventListener("keydown", (e) => {
   if (
     !pending ||
@@ -181,7 +201,8 @@ window.addEventListener("keydown", (e) => {
     e.altKey ||
     e.metaKey ||
     e.target.matches("select,input") ||
-    window.scrollY > $("results").offsetTop - 100
+    (e.target !== document.body && !$("review").contains(e.target)) ||
+    $("review").getBoundingClientRect().bottom <= 0
   )
     return;
   if (e.repeat) {
@@ -196,85 +217,149 @@ window.addEventListener("keydown", (e) => {
     answer(pending.prediction);
   }
 });
+// Score successive prefixes only after all eight responses are available.
+// A later review can undo a temporary regression or take over a correct match.
+function timeline(p, g, history) {
+  const previous = p.targets.map((r) => base(r, g));
+  return history.map(([item, answer], i) => {
+    const prefix = history.slice(0, i);
+    const q = describe(item, g, prefix);
+    prefix.push([item, answer]);
+    const changes = [];
+    let after = 0,
+      fixes = 0,
+      losses = 0;
+    p.targets.forEach((r, j) => {
+      const orig = previous[j],
+        next = describe(r, g, prefix);
+      after += Number(next.prediction === r.truth);
+      if (orig === next.prediction) return;
+      const c = change(r, orig, next);
+      changes.push(c);
+      fixes += Number(c.effect === "Fixed");
+      losses += Number(c.effect === "Broke");
+      previous[j] = next.prediction;
+    });
+    return {
+      step: i + 1,
+      key: String(item.sample),
+      prediction: q.prediction,
+      answer,
+      changes,
+      fixes,
+      losses,
+      after,
+    };
+  });
+}
 function showResults() {
   const result = score(page, gallery, answers);
+  const steps = timeline(page, gallery, answers);
   const matched = answers.filter(([r, v]) => v === r.truth).length;
-  $("out").innerHTML =
-    '<span class="mono">Eight reviews · ' +
-    page.writer +
-    "</span><h2>" +
-    result.before +
-    " → " +
-    result.after +
-    " correct out of " +
-    page.targets.length +
-    "</h2><p>Your readings matched " +
-    matched +
-    " reference digits. " +
-    result.changes.length +
-    ' evaluation predictions changed.</p><div class="actions"><button id="export" class="primary">Download decisions ↓</button><button class="outline" id="reset">Start over</button></div><h3>Your decisions</h3><div class="readings">' +
-    answers
-      .map(
-        ([r, label], j) =>
-          '<button data-step="' +
-          j +
-          '" aria-pressed="false">' +
-          image(r, true) +
-          "<span>" +
-          (label ?? "–") +
-          " / " +
-          r.truth +
-          "</span></button>",
-      )
-      .join("") +
-    '</div><p class="tip">Your answer / reference. Select a digit to isolate the changes it caused.</p><div id="effects" class="scroll"></div>';
-  let selected = null;
+  const actions = example
+    ? '<a class="outline" id="return" href="#desk">Try a review →</a>'
+    : '<button id="export" class="primary">Download decisions ↓</button><button class="outline" id="undo">Undo last</button><button class="link" id="reset">Start over</button>';
+  $("out").innerHTML = `
+    <span class="mono">${example ? "Simulated reference review" : "Eight reviews"} · ${page.writer} · ${names[policy]}</span>
+    <h2>${result.before} → ${result.after} correct out of ${page.targets.length}</h2>
+    <p>${example ? "All eight answers use reference labels. Your draft is separate." : "Your readings matched " + matched + " reference digits."} ${result.changes.length} evaluation predictions changed.</p>
+    <div class="actions">${actions}</div>
+    <h3>What changed at each step?</h3>
+    <p class="tip">Select a review to inspect it. Each card shows the answer, the reference and the immediate change in correct predictions.</p>
+    <div class="readings">${steps
+      .map((s, i) => {
+        const net = s.fixes - s.losses;
+        return `<button data-step="${i}" aria-pressed="false" aria-label="Review ${i + 1}, answer ${s.answer ?? "skipped"}, reference ${answers[i][0].truth}, net ${signed(net)}">
+        <span>Step ${i + 1}</span>${image(answers[i][0], true)}
+        <span>${s.answer ?? "–"} / ${answers[i][0].truth}</span>
+        <strong class="${net > 0 ? "positive" : net < 0 ? "negative" : ""}">${signed(net)}</strong>
+        </button>`;
+      })
+      .join("")}</div>
+    <div class="actions" id="scope" hidden>
+      <div class="switch" role="group" aria-label="Comparison">
+        <button id="now">At this step</button>
+        <button id="final">At the end</button>
+      </div>
+      <button class="link" id="allSteps">Show all final changes</button>
+    </div>
+    <p id="impact" role="status"></p>
+    <div id="effects" class="scroll"></div>`;
+  let selected = example && exampleStep ? exampleStep - 1 : null,
+    immediate = true;
+  const buttons = document.querySelectorAll(".readings button");
   function effects() {
-    const visible = result.changes.filter((c) => selected === null || c.source === selected);
+    const step = steps[selected];
+    buttons.forEach((button, i) =>
+      button.setAttribute("aria-pressed", String(i === selected)),
+    );
+    $("scope").hidden = !step;
+    $("now").setAttribute("aria-pressed", String(immediate));
+    $("final").setAttribute("aria-pressed", String(!immediate));
+    let visible = result.changes;
+    if (step) {
+      const info = `Step ${step.step} · Sample ${step.key} · Agent suggested ${step.prediction}. `;
+      if (immediate) {
+        visible = step.changes;
+        const previous = selected ? steps[selected - 1].after : result.before;
+        $("impact").textContent =
+          info +
+          `${previous} → ${step.after} correct. Fixed ${step.fixes} and broke ${step.losses} compared with the previous step.`;
+      } else {
+        visible = result.changes.filter((c) => String(c.source) === step.key);
+        $("impact").textContent =
+          info +
+          "Final changes where this review is the closest match, compared with the original gallery.";
+      }
+    } else {
+      $("impact").textContent =
+        "All final changes compared with the original gallery. The review number identifies the closest match after eight answers.";
+    }
     $("effects").innerHTML = visible.length
       ? "<table><thead><tr><th>Review</th><th>Target</th><th>Before → after</th><th>Reference</th><th>Effect</th></tr></thead><tbody>" +
         visible
           .map((c) => {
             const j = answers.findIndex(([r]) => r.sample === c.source);
-            return (
-              "<tr><td>" +
-              (j + 1) +
-              "</td><td>" +
-              image(c.r, true) +
-              "</td><td>" +
-              c.orig +
-              " → " +
-              c.after +
-              "</td><td>" +
-              c.r.truth +
-              '</td><td class="' +
-              (c.effect === "Fixed" ? "positive" : c.effect === "Broke" ? "negative" : "") +
-              '">' +
-              c.effect +
-              "</td></tr>"
-            );
+            return `<tr><td>${j + 1}</td><td>${image(c.r, true)} <span class="sample">#${c.r.sample}</span></td>
+          <td>${c.orig} → ${c.after}</td><td>${c.r.truth}</td>
+          <td class="${c.effect === "Fixed" ? "positive" : c.effect === "Broke" ? "negative" : ""}">${c.effect}</td></tr>`;
           })
           .join("") +
         "</tbody></table>"
       : "<p>No changed predictions for this selection.</p>";
   }
-  const buttons = document.querySelectorAll(".readings button");
   buttons.forEach(
     (button, i) =>
       (button.onclick = () => {
-        const id = answers[i][0].sample;
-        selected = selected === id ? null : id;
-        buttons.forEach((b, j) =>
-          b.setAttribute("aria-pressed", String(answers[j][0].sample === selected)),
-        );
+        selected = selected === i ? null : i;
+        immediate = true;
         effects();
       }),
   );
+  $("now").onclick = () => {
+    immediate = true;
+    effects();
+  };
+  $("final").onclick = () => {
+    immediate = false;
+    effects();
+  };
+  $("allSteps").onclick = () => {
+    selected = null;
+    effects();
+    buttons[0].focus();
+  };
   effects();
+  if (example) {
+    $("return").href = resume;
+    return;
+  }
+  $("undo").onclick = undo;
   $("reset").onclick = () => {
     answers = [];
     save();
     render();
+    $("accept").focus();
   };
   $("export").onclick = () => {
     const data = {
@@ -377,10 +462,20 @@ function plot() {
     "<table><tr><th>Policy</th><th>Fixes</th><th>Losses</th><th>Net</th></tr>" +
     rows +
     "</table>";
+  const batch = penData.checks.filter((c) => c.gallery === gallery);
+  $("poolTitle").textContent =
+    (gallery === "uji" ? "UJI" : "Pen Digits") +
+    " gallery · Eight reference answers per group";
+  $("finding").textContent =
+    `Adaptive review changed the selected set for ${b.different_sets} of 14 groups. It gained ${batch[0].adaptive} correct readings. The fixed order gained ${batch[0].fixed}. The paired interval includes zero.`;
+  $("rotation").textContent =
+    (gallery === "uji"
+      ? "All four alternative batches favored adaptive review."
+      : "Across the four alternatives, adaptive review won once, tied once and lost twice.") +
+    " These checks reuse groups and evaluation samples.";
   $("poolcheck").innerHTML =
     "<tr><th>Batch start</th><th>Adaptive gain</th><th>Fixed gain</th><th>Difference</th></tr>" +
-    penData.checks
-      .filter((c) => c.gallery === "uji")
+    batch
       .map(
         (c) =>
           "<tr><td>" +
@@ -423,11 +518,11 @@ for (const id of ["writer", "gallery", "policy"])
     openDesk();
   };
 function navigate() {
-  const [tab, w, g, k] = location.hash.slice(1).split("/");
+  const [tab, w, g, k, step] = location.hash.slice(1).split("/");
   if (penData.pages.some((p) => p.writer === w)) $("writer").value = w;
   if (galleries.includes(g)) $("gallery").value = g;
   if (policies.includes(k)) $("policy").value = k;
-  openDesk();
+  openDesk(tab === "example", Number(step));
   if (tab === "results") $("results").scrollIntoView();
   else window.scrollTo(0, 0);
 }

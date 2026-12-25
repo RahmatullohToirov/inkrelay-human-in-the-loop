@@ -23,6 +23,12 @@ The two rules selected different sets for 12 groups. Their score difference was 
 
 These results use the reference digit as feedback. When the agent accepted every suggestion unchecked, adaptive review spoiled 54 correct readings. [Switch the feedback rule](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html#results) to see both effects.
 
+## What the final score hides
+
+[Follow the second review in group D06](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html#example/D06/uji/adaptive/2). The agent correctly identified a handwritten `2`. Confirming it made three other digits look more like twos, dropping the score from **198 to 195**. The next confirmation restored all three and fixed two more. The final score of **200** hides the temporary errors.
+
+Choose **At this step** to see the predictions that changed immediately. Choose **At the end** to see which final changes still depend on that example. The [step table](results/digits/steps.tsv) records all 1,344 decisions across the three deterministic policies, two galleries, two feedback rules and 14 groups.
+
 ## Three studies
 
 | Question | Samples | Explore | Evidence |
@@ -81,7 +87,7 @@ python -m study.desk replay imported.sqlite review.json
 python -m study.desk events imported.sqlite
 ```
 
-The browser stores progress in the current tab where session storage is available. Decision exports contain writer IDs and chosen letters. No reviewer responses are sent to a server or included in these study results.
+The browser stores progress in the current tab where session storage is available. Decision exports contain group IDs, sample keys and the selected responses. No reviewer responses are sent to a server or included in these study results.
 
 ## How the pieces fit
 
@@ -113,7 +119,7 @@ python -m unittest discover -s tests
 python -W error -m study.build
 ```
 
-The first command recomputes outcomes from recorded predictions. The last checks both sources, processes 22,632 samples and refits the review policies and digit galleries. It compares the generated tables, predictions and browser data files byte for byte. Use `--output fresh/run` with a new path to retain a separate copy. [Browser tests and CI](CONTRIBUTING.md).
+The first command verifies checksums for both models and all three prediction files before recomputing outcomes. The last checks both sources, processes 22,632 samples and refits the review policies and digit galleries. It compares the generated tables, predictions and browser data files byte for byte. Use `--output fresh/run` with a new path to retain a separate copy. To check that no saved outputs are needed, run `python tests/from_archives.py`. It copies only Python sources and the two data archives into a temporary directory and compares all 25 regenerated files. [Browser tests and CI](CONTRIBUTING.md).
 
 For an independent check, run `python examples/reproduce_digits.py`. This [standalone NumPy example](examples/reproduce_digits.py) reads only the portable feature table. It reconstructs both galleries, chooses the review sequences and checks the four final scores. The [digit download](https://github.com/RahmatullohToirov/inkrelay-human-in-the-loop/releases/latest/download/inkrelay-digits.zip) contains the example and data.
 

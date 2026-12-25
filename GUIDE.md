@@ -113,11 +113,11 @@ with TemporaryDirectory() as folder:
 
 An answer of `None` spends a slot without changing the gallery. A different label edits the suggestion. `query.margin` is the relative distance gap in millionths. The default `adaptive` rule recomputes priorities. `fixed` keeps the first order and `novelty` uses the largest initial distance. `ordered` takes a complete permutation of keys in `order`. Every rule updates its suggestions using earlier decisions.
 
-The active agent works in memory. Its `seal` method imports the completed query sequence into a fresh SQLite journal in one transaction. It records the suggestion at the moment of each review. If an application must resume before completion, keep the original inputs and the accepted key and label pairs. Recreate the agent and verify the returned key at every step. The static `Journal` workflow above persists each write as it arrives.
+The active agent works in memory. `agent.history` returns an immutable tuple of query and answer pairs. Once all questions have been answered, `agent.plan(name="example")` returns the exact proposals and evidence that will be stored. Its `seal` method imports the completed query sequence into a fresh SQLite journal in one transaction. It records the suggestion at the moment of each review. If an application must resume before completion, keep the original inputs and the accepted key and label pairs. Recreate the agent and verify the returned key at every step. The static `Journal` workflow above persists each write as it arrives.
 
 ## Replay a digit review
 
-Open [the digit desk](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html) or extract the offline download and open `digits.html`. You can undo the last decision before completing a batch. After eight reviews, download `digit-review.json` and run from the source checkout with a new database name.
+Open [the digit desk](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html) or extract the offline download and open `digits.html`. You can undo a decision even after the eighth answer. This reopens the local draft. A previously exported file or sealed journal stays unchanged. After eight reviews, download `digit-review.json` and run from the source checkout with a new database name.
 
 ```sh
 python -m study.desk replay digits.sqlite digit-review.json
@@ -125,4 +125,8 @@ python -m study.desk show digits.sqlite
 python -m study.desk events digits.sqlite
 ```
 
-The `inkrelay/3` export contains the digit task, writer group, gallery, policy, budget and ordered pairs `[sample_key, response]`. Keys and digit responses are strings. An abstention is `null`. The importer independently chooses each next sample using preceding answers. It rejects a mismatched key before writing the journal. The output includes the original and new score, every changed target and the source review that last replaced its prediction. A changed answer can leave the next query unchanged. This consistency check cannot prove who made a decision.
+The `inkrelay/3` export contains the digit task, writer group, gallery, policy, budget and ordered pairs `[sample_key, response]`. Keys and digit responses are strings. An abstention is `null`. The importer independently chooses each next sample using preceding answers. It rejects a mismatched key before writing the journal. The output includes the original and new score. Each entry in `changes` compares the final prediction with its original label and gives the closest reviewed example. Each entry in `steps` gives the query key, suggestion, answer, changes since the previous step, fixes, losses and running correct count. An abstention leaves that count unchanged. A changed answer can leave the next query unchanged. This consistency check cannot prove who made a decision.
+
+To inspect the distinction, [open the D06 example](https://rahmatullohtoirov.github.io/inkrelay-human-in-the-loop/digits.html#example/D06/uji/adaptive/2). Switch between **At this step** and **At the end**, then select step three. The example uses simulated reference answers. It leaves practice drafts untouched and has no decision export.
+
+The study CLI verifies the ranked letter queue before accepting a decision or seal. Use the package API for custom batches. When displaying an imported study it checks both transfer passes in order or reconstructs the digit proposals, including each rival and margin. The checks assume a trusted local journal and checkout.

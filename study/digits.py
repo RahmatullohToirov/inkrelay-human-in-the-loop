@@ -7,7 +7,7 @@ import json
 from string import digits
 from inkrelay import ActiveReview
 from inkrelay.active import squared
-from .corpus import ROOT
+from .recordings import predictions
 from .pen import POOL, GALLERIES
 from .evaluate import BUDGET, contrast
 from .formats import compact, tsv
@@ -18,10 +18,7 @@ FOLDER = "results/digits"
 
 
 def recorded_digits():
-    return [
-        json.loads(line)
-        for line in (ROOT / FOLDER / "predictions.jsonl").read_bytes().splitlines()
-    ]
+    return predictions(FOLDER)
 
 
 def session(pool, gallery, policy, budget=BUDGET, order=None):
@@ -34,34 +31,51 @@ def predict(row, gallery):
     return str(ds.index(min(ds)))
 
 
+def change(target, source, before, after):
+    truth = target["truth"]
+    return dict(
+        target=target["sample"],
+        source=source,
+        before=before,
+        after=after,
+        truth=truth,
+        delta=(after == truth) - (before == truth),
+    )
+
+
 def results_for(page, gallery, history):
-    """Replay the final predictions with a source ID for every change."""
+    """Separate immediate transitions from final changes relative to the gallery."""
     pool = {str(a["sample"]): a for a in page["pool"]}
+    steps = [
+        dict(step=i, key=q.key, prediction=q.prediction, answer=label, changes=[])
+        for i, (q, label) in enumerate(history, 1)
+    ]
     results = []
     before = after = 0
     for target in page["targets"]:
         initial = label = predict(target, gallery)
         d = min(target[gallery])
         source = None
-        for q, answer in history:
+        for step in steps:
+            answer = step["answer"]
             if answer is None:
                 continue
-            dist = squared(pool[q.key]["x"], target["x"])
+            dist = squared(pool[step["key"]]["x"], target["x"])
             if dist < d:
-                source, d, label = q.key, dist, answer
+                source, d = step["key"], dist
+                if label != answer:
+                    step["changes"].append(change(target, source, label, answer))
+                    label = answer
         before += initial == target["truth"]
         after += label == target["truth"]
         if initial != label:
-            results.append(
-                dict(
-                    target=target["sample"],
-                    source=source,
-                    before=initial,
-                    after=label,
-                    truth=target["truth"],
-                    delta=(label == target["truth"]) - (initial == target["truth"]),
-                )
-            )
+            results.append(change(target, source, initial, label))
+    running = before
+    for step in steps:
+        fixes = sum(c["delta"] == 1 for c in step["changes"])
+        losses = sum(c["delta"] == -1 for c in step["changes"])
+        running += fixes - losses
+        step.update(fixes=fixes, losses=losses, after=running)
     return dict(
         writer=page["writer"],
         gallery=gallery,
@@ -69,7 +83,28 @@ def results_for(page, gallery, history):
         after=after,
         targets=len(page["targets"]),
         changes=results,
+        steps=steps,
     )
+
+
+def step_rows(page, gallery, policy, mode, history):
+    """One row per review, including those that caused no changes."""
+    report = results_for(page, gallery, history)
+    for step in report["steps"]:
+        yield dict(
+            writer=page["writer"],
+            gallery=gallery,
+            policy=policy,
+            feedback=mode,
+            step=step["step"],
+            key=step["key"],
+            prediction=step["prediction"],
+            answer=step["answer"],
+            changed=len(step["changes"]),
+            fixes=step["fixes"],
+            losses=step["losses"],
+            correct=step["after"],
+        )
 
 
 def ranked(pool, gallery, policy, unchecked=False, seed=None):
@@ -112,6 +147,7 @@ def curve(order, labels, initial, goals, edges, unchecked):
 def simulate(pages):
     writers = []
     orders = []
+    steps = []
     totals = defaultdict(lambda: [0, 0])
     summary = {}
     for gallery in GALLERIES:
@@ -147,6 +183,16 @@ def simulate(pages):
                             trial if policy == "random" else None,
                         )
                         if policy != "random":
+                            history = [
+                                (
+                                    q,
+                                    labels[key]
+                                    if mode == "reference"
+                                    else q.prediction,
+                                )
+                                for key, q in order[:BUDGET]
+                            ]
+                            steps.extend(step_rows(p, gallery, policy, mode, history))
                             orders.append(
                                 dict(
                                     writer=w,
@@ -212,7 +258,7 @@ def simulate(pages):
                 net=(r - lost) / size,
             )
         )
-    return summary, writers, budgets, orders
+    return summary, writers, budgets, orders, steps
 
 
 def pool_check(pages):
@@ -252,8 +298,9 @@ def pool_check(pages):
 
 
 def outputs(pages):
-    summary, writers, budgets, orders = simulate(pages)
+    summary, writers, budgets, orders, steps = simulate(pages)
     checks = list(pool_check(pages))
+    yield FOLDER + "/steps.tsv", tsv(steps)
     yield FOLDER + "/pools.tsv", tsv(checks)
     yield FOLDER + "/summary.json", json.dumps(summary, indent=2) + "\n"
     yield FOLDER + "/by-writer.tsv", tsv(writers)

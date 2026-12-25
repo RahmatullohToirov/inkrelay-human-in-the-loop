@@ -10,12 +10,13 @@ from .formats import compact, tsv
 from .corpus import ROOT, parse
 from .evaluate import summarize
 from .sensitivity import controls
+from .recordings import load, predictions, model_text, verify, PINS
 from .shift import fit_and_rank, shift_outputs, records, FOLDER, frozen
 
 
 def outputs(model, pages):
     writers, curves, summary = summarize(pages)
-    yield "results/model.json", json.dumps(model, indent=2) + "\n"
+    yield "results/model.json", model_text(model)
     yield "results/summary.json", json.dumps(summary, indent=2) + "\n"
     yield "results/by-writer.tsv", tsv(writers)
     yield "results/controls.tsv", tsv(controls(pages))
@@ -26,10 +27,7 @@ def outputs(model, pages):
 
 
 def recorded():
-    return [
-        json.loads(line)
-        for line in (ROOT / "results/predictions.jsonl").read_bytes().splitlines()
-    ]
+    return predictions("results")
 
 
 def main():
@@ -42,16 +40,15 @@ def main():
     )
     args = parser.parse_args()
     if args.score_only:
-        frozen()
+        model = frozen()
         digit_pages = recorded_digits()
-        shifted = json.loads((ROOT / FOLDER / "model.json").read_bytes()), records()
-        model = json.loads((ROOT / "results/model.json").read_bytes())
+        shifted = json.loads(load(FOLDER + "/model.json")), records()
         pages = recorded()
     else:
         from .model import run
 
         model, pages = run(parse())
-        shifted = fit_and_rank()
+        shifted = fit_and_rank(model)
         digit_pages = fit_digits()
     paths = (
         [] if args.score_only else [("data/digit-paths.tsv", tsv(list(digit_paths())))]
@@ -65,6 +62,8 @@ def main():
         paths,
     ):
         raw = text.encode("utf-8")
+        if not args.output and name in PINS:
+            verify(name, raw)
         dest = (args.output or ROOT) / name
         if args.output:
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -75,4 +74,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Build failed. {exc}") from None
