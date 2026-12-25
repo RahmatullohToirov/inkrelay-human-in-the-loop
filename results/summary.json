@@ -1,0 +1,69 @@
+{
+  "writers": 20,
+  "budget": 8,
+  "letters_per_session": 1040,
+  "correct": {
+    "first": 678,
+    "second": 634
+  },
+  "paired_learned_minus_margin": {
+    "mean": 0.15,
+    "low": -0.4,
+    "high": 0.7,
+    "wins": 5,
+    "ties": 9,
+    "losses": 6
+  },
+  "at_budget": [
+    {
+      "policy": "learned",
+      "budget": 8,
+      "direct": 107,
+      "rescued": 33,
+      "broken": 0,
+      "net": 33,
+      "edits_only": 24,
+      "accept_all": 0
+    },
+    {
+      "policy": "margin",
+      "budget": 8,
+      "direct": 105,
+      "rescued": 30,
+      "broken": 0,
+      "net": 30,
+      "edits_only": 21,
+      "accept_all": 4
+    },
+    {
+      "policy": "novelty",
+      "budget": 8,
+      "direct": 85,
+      "rescued": 29,
+      "broken": 1,
+      "net": 28,
+      "edits_only": 19,
+      "accept_all": 4
+    },
+    {
+      "policy": "random",
+      "budget": 8,
+      "direct": 55.69230769230769,
+      "rescued": 15.692307692307693,
+      "broken": 1.2307692307692308,
+      "net": 14.461538461538465,
+      "edits_only": 9.384615384615383,
+      "accept_all": 1.5384615384615388
+    },
+    {
+      "policy": "oracle",
+      "budget": 8,
+      "direct": 76,
+      "rescued": 89,
+      "broken": 0,
+      "net": 89,
+      "edits_only": 54,
+      "accept_all": 34
+    }
+  ]
+}
