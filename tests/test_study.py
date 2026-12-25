@@ -97,6 +97,25 @@ class Records(unittest.TestCase):
                         sum(r["delta"] for r in effect(p, labels)), c[policy][k][3]
                     )
 
+    def test_exact_uniform_expectation_at_every_budget(self):
+        from study.evaluate import summarize
+
+        _, curves, _ = summarize(self.pages)
+        totals = next(
+            row for row in curves if row["policy"] == "margin" and row["budget"] == 52
+        )
+        for row in curves:
+            if row["policy"] == "random":
+                for col in (
+                    "direct",
+                    "rescued",
+                    "broken",
+                    "net",
+                    "edits_only",
+                    "accept_all",
+                ):
+                    self.assertEqual(row[col], totals[col] * row["budget"] / 52)
+
     def test_alternative_match(self):
         for p in self.pages:
             for row in p["second"]:

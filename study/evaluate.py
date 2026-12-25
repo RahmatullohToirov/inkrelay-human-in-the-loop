@@ -93,7 +93,17 @@ def summarize(pages):
     table = []
     for policy in POLICIES:
         for k in range(N + 1):
-            totals = [sum(c[policy][k][j] for c in curves) for j in range(len(METRICS))]
+            if policy == "random":
+                # The common denominator is the page length. Sum integer counts
+                # before dividing to avoid version-dependent floating-point sums.
+                totals = [
+                    sum(c["learned"][N][j] for c in curves) * k / N
+                    for j in range(len(METRICS))
+                ]
+            else:
+                totals = [
+                    sum(c[policy][k][j] for c in curves) for j in range(len(METRICS))
+                ]
             table.append(
                 dict(policy=policy, budget=k, **dict(zip(METRICS, totals, strict=True)))
             )
