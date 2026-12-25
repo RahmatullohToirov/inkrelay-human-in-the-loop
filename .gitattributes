@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.zip binary
+docs/pages.js linguist-generated=true
+docs/curves.js linguist-generated=true
+docs/fonts/** linguist-vendored=true
+results/* linguist-generated=true
